@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Step 7 — Deploy the race-data subagent to Cloud Run (race-data-subagent)
-# WHERE: Cloud Shell, repo root, after `source activate.sh` AND `bash setup/all.sh`
+# WHERE: Cloud Shell, repo root, after `source activate.sh`
 # WHAT:  bash setup/7_deploy_subagent.sh
+#
+# NOTE: setup/all.sh now runs this automatically (in LLM mode) as its last step,
+# so you normally don't call it directly — use it standalone only to REDEPLOY just
+# this service. It still needs the data layer (steps 1-6) up first.
 #
 # This lab's deploy: the ADK race-data subagent that CX calls (the agent IS the
 # service — POST /ask_race_data). Needs the data layer (steps 1-6) up first so

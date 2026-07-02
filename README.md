@@ -65,7 +65,7 @@ simulator/        Race replayer (Cloud Run) → Pub/Sub.
 state_writer/     Pub/Sub PULL → Firestore "now" (Cloud Run Worker Pool).
 toolbox/          MCP Toolbox — curated BigQuery tools (the "then").
 shared/           Pydantic models, the scorer (the "director"), Firestore reader.
-setup/            Numbered scripts 1–6 (+ all.sh, verify) = the data plane; 7 = the subagent.
+setup/            Numbered scripts 1–7 (+ all.sh, verify) = the whole backend (data plane + subagent).
 deploy/           Per-service deploy scripts + runbooks.
 frontend/         The given fan UI (map, gap strip, commentary feed, CX widget) + the commentator loop.
 scripts/          Local test / smoke / probe utilities (run them, don't edit them).
@@ -77,16 +77,17 @@ spike/            Integration spikes / throwaway experiments.
 starter/          What attendees build INTO (blanks + TODOs):
   commentator/         ADK broadcaster — prompts.py + agent.py   ← the main lesson
   cx_concierge/        grounding assets for the CX concierge
-  race_data_subagent/  the subagent — GIVEN for this event (deployed by setup/7), a build target in its own right
+  race_data_subagent/  the subagent — GIVEN for this event (deployed by setup/all.sh, from solution/), a build target in its own right
 solution/         Reference build of all three packages (the answer key; the "stuck?" escape hatches point here).
 ```
 
-**Stand up the whole data plane:** `source activate.sh` then `bash setup/all.sh`
-(steps 1–6, ~10–20 min, idempotent). The race-data subagent the concierge calls
-deploys separately with `setup/7_deploy_subagent.sh` (defaults to the `solution`
-package — the given reference). **Coming back to a project you already built?** See
-**`DAILY_STARTUP.md`**. Event operators: **[RUN_OF_SHOW.md](RUN_OF_SHOW.md)** has the
-full provisioning sequence and timing.
+**Stand up the whole backend:** `source activate.sh` then `bash setup/all.sh`
+(steps 1–7 — data plane *and* the race-data subagent in LLM mode — ~20 min,
+idempotent, ends on a six-check green light). The subagent deploys from the
+`solution` package (the given reference); run `setup/7_deploy_subagent.sh` on its
+own only if you want to redeploy just that service. **Coming back to a project you
+already built?** See **`DAILY_STARTUP.md`**. Event operators:
+**[RUN_OF_SHOW.md](RUN_OF_SHOW.md)** has the full provisioning sequence and timing.
 
 **Editing the diagram?** `docs/architecture.svg` is the one place — every doc that
 shows it references that file, so a single edit updates them all.

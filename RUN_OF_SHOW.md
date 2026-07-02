@@ -46,8 +46,8 @@ live race:
 **The critical timing fact:** the data stores take **~10–15 minutes to index**
 after creation, and nothing works until they finish. That indexing cannot happen
 during the opening — it has to be done *ahead of doors*. Everything else
-(`setup/all.sh` + the subagent) is idempotent and quick-ish (~15–20 min), but the
-indexing is the long pole.
+(`setup/all.sh`, which now stands up the data plane **and** the subagent in one
+command) is idempotent and quick-ish (~20 min), but the indexing is the long pole.
 
 **Two ways to get there — confirm which you're using during your dry run:**
 
@@ -56,12 +56,14 @@ indexing is the long pole.
    environment. If that's how your lab is configured, your morning-of is only
    about *your* demo stack — but you should still spin up one attendee project and
    verify it came up green (see Pre-flight).
-2. **Attendees run it themselves.** If the lab does *not* pre-provision, the first
-   thing attendees do is `source activate.sh && bash setup/all.sh` and then
-   `bash setup/7_deploy_subagent.sh`, and *you* create + stage the data stores for
-   them (or walk them through it) early enough that indexing finishes before
-   Challenge 5. Budget ~25 minutes of "setup running in the background" and have
-   them read `HOW_IT_WORKS.md` while it churns.
+2. **Attendees run it themselves (the current design).** The first thing attendees
+   do in Step 0 is `source activate.sh && bash setup/all.sh` — one command that
+   stands up the whole backend (data plane *and* the subagent) and ends on a
+   green-light check. In parallel they create the two data stores over **your
+   pre-staged shared grounding bucket**, so indexing starts immediately and is done
+   well before Challenge 5. Budget ~20 minutes of "setup running in the background"
+   and have them read `HOW_IT_WORKS.md` while it churns. (This is what
+   `STUDENT_GUIDE.md` Step 0 walks them through.)
 
 > The whole point of the pre-provisioned path is that attendees spend the day
 > **building the voices**, not deploying infrastructure. Aim for path 1 if the
@@ -77,31 +79,25 @@ You need your **own** project, fully built, to demo from and to answer questions
 against. Do this ~2 hours before doors — the data-store indexing is why you start
 early.
 
-**1 · Data plane (~15–20 min, mostly unattended).** New Cloud Shell tab, repo root:
+**1 · The whole backend (~20 min, mostly unattended).** New Cloud Shell tab, repo root:
 
 ```bash
 source activate.sh
-bash setup/all.sh              # steps 1–6: APIs, BigQuery, Toolbox, Firestore, State Writer, Simulator + verify
+bash setup/all.sh    # steps 1–7: APIs, BigQuery, Toolbox, Firestore, State Writer, Simulator, subagent + verify
+echo "$SUBAGENT_URL" # after it finishes — you'll paste this into the concierge's OpenAPI tool
 ```
 
-It ends on a green summary. If a step fails, rerun `bash setup/all.sh` — completed
-steps fast-forward.
+`setup/all.sh` now stands up the data plane **and** the race-data subagent (in LLM
+mode) in one command, ending on a six-check green light. If a step fails, just
+rerun it — completed steps fast-forward.
 
-**2 · The subagent (the concierge's live-data tool).**
-
-```bash
-source activate.sh            # picks up TOOLBOX_URL from step 1
-DETERMINISTIC=0 bash setup/7_deploy_subagent.sh
-echo "$SUBAGENT_URL"          # you'll paste this into the concierge's OpenAPI tool
-```
-
-**3 · Stage grounding + create the data stores NOW (they index while you work).**
+**2 · Stage grounding + create the data stores NOW (they index while you work).**
 Follow `solution/cx_concierge/BUILD_CONCIERGE.md` → **Prerequisites** (stage the
 corpus to `gs://…/grounding/`) and **Step 1** (create the two stores: *FE Rules*
 and *Driver & Team Profiles*). Create them, then leave them — they'll finish
 indexing in the background while you do the next step.
 
-**4 · Build the reference concierge** while the stores index. Work through the rest
+**3 · Build the reference concierge** while the stores index. Work through the rest
 of `BUILD_CONCIERGE.md`: create the CX agent, wire `google_search` and
 `ask_race_data` (paste `$SUBAGENT_URL`), set the spoiler-safe persona, test each
 tool in the **CX Simulator**, then attach `fe_knowledge` once the stores show
@@ -109,7 +105,7 @@ tool in the **CX Simulator**, then attach `fe_knowledge` once the stores show
 into `frontend/static/index.html` — or just keep the CX Simulator handy if you'd
 rather demo the concierge there.
 
-**5 · Rehearse the demo.** See `DEMO.md` for the full script. Quick version:
+**4 · Rehearse the demo.** See `DEMO.md` for the full script. Quick version:
 
 ```bash
 RUN_SOLUTION=1 FRESH=1 SPEED=2 bash demo.sh    # the finished commentator, fresh race from the grid, 2×

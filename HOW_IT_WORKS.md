@@ -27,6 +27,12 @@ Everything the two voices *depend on* — the data plane, the subagent, the
 knowledge stores, the frontend — is stood up for you (the instructor stack).
 You build the voices.
 
+Here's the whole thing on one page. Grey is given, amber is what you build. Every
+piece named in the sections below appears here, so keep this picture handy as you
+read:
+
+![Architecture — the given stack and the two voices you build](docs/architecture.svg)
+
 ## What is a frame?
 
 One snapshot of the entire race at one race-second (heavily trimmed):
@@ -55,7 +61,34 @@ recent past). Writes are idempotent (deterministic event IDs), so replays and
 Pub/Sub redelivery converge instead of duplicating. Curl `$SIM_URL/schema` any
 time to see a real, complete frame.
 
+**So how much of the race is actually in Firestore?** Very little, and that's the
+point. Firestore only ever holds **the current moment plus what's already
+happened** — not the whole race. Concretely: *one* state document (a few KB — the
+22 cars right now, overwritten every second, so it's always just "now"), and a
+*growing* collection of event documents (the notable moments — overtakes, Attack
+Mode, laps, race-control messages) that accrues as the replay plays **forward**.
+Ask it "what's happening?" at race-second 200 and it knows seconds 0–200; it has
+no idea what happens at second 600 yet, because that frame hasn't been published.
+That's what makes the whole system *time-honest* at the source. The heavy history
+— every lap, every energy curve, ten seasons of careers — lives in **BigQuery**,
+not Firestore; Firestore stays small and live.
+
+**Does restarting the simulator wipe Firestore?** No. A restart just resets the
+sim's clock to the grid and re-publishes; the state doc gets overwritten and
+events re-write to the **same deterministic IDs**, so the same race converges onto
+the same docs instead of piling up duplicates. The only thing that truly empties
+the store is running `python scripts/reset_race_state.py` (it deletes the state
+doc and every event for the race). And if the simulator is still publishing while
+you reset, Firestore just repopulates from the current moment a second later — a
+clean replay, which is usually exactly what you want.
+
 ## Two voices, one race
+
+Here's the screen the two voices share — the track map and running-order gap strip
+on the left, the scrolling commentary feed the *commentator* fills, and the
+*concierge* chat bubble bottom-right:
+
+![The Race-Day Companion screen — track map, gap strip, live commentary feed, and the concierge chat bubble](docs/companion-screen.png)
 
 The whole product is **one screen, two ways of talking to a fan**:
 
@@ -85,6 +118,15 @@ when something happens. That's the design here, and the important part is that
 3. **Narrate** — hand the model the top action + the running order + *the last few
    lines it just said*, and get back 2–3 flowing sentences that continue the call.
    It emits on every beat.
+
+**How fast is the beat?** Two dials in `frontend/commentator_loop.py` set the
+rhythm: `poll_s` (how often it reads Firestore, default **~2s**) and
+`reading_gap_s` (the pause it takes *after* each line lands, default **~4s** — so
+the next line is ready about when a fan finishes reading the last). The real
+spacing between lines is roughly *model generation time + `reading_gap_s`*. Both
+are knobs: shrink them and the commentary gets chattier and more immediate; grow
+them and it calms down. This is also why you **build at 2× and demo at 1×** — at
+high replay speed the race outruns a fixed beat and the lines start to lag.
 
 > **The idea to take away:** because the commentary never goes quiet, the
 > deterministic code's job isn't to decide *whether* to talk — it's to decide
@@ -148,7 +190,7 @@ over the websocket. Two voices, one race, one screen.
 `deploy/` (idempotent provisioning) · `scripts/` (test harnesses — run them,
 don't edit them) · `notebooks/` (one-time data prep) · `solution/` (the answer key).
 
-## Five facts that will save you a debugging hour
+## Six facts that will save you a debugging hour
 
 1. **Every new Cloud Shell tab needs `source activate.sh`.** It sets your venv,
    `PROJECT_ID`, and `AGENT_PACKAGE`. Env/venv complaints are always this.
@@ -164,3 +206,9 @@ don't edit them) · `notebooks/` (one-time data prep) · `solution/` (the answer
    *Public Access* on.** Give it a couple of seconds to show the bubble. The
    fastest place to test the concierge's *answers* is the Simulator inside CX
    Agent Studio, before you ever embed it.
+6. **A sudden `403`/`404` or "Account not found" in Cloud Shell? Re-authenticate.**
+   If a command that worked earlier starts failing with a permissions-looking error
+   — a `403`, a `404 NOT_FOUND`, "Account not found for email…", or a Regional
+   Access Boundary message — your Cloud Shell credentials have gone stale, not your
+   code. Fix it with `gcloud auth login` and follow the prompts to re-authorize,
+   then re-run. (`source activate.sh` again afterwards.)

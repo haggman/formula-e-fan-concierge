@@ -1,7 +1,7 @@
-"""Green-light verification for the deployed data plane.
+"""Green-light verification for the deployed backend.
 
-Run via setup/verify.sh, which discovers SIM_URL / TOOLBOX_URL from Cloud Run
-and requires the activated venv. Five checks:
+Run via setup/verify.sh, which discovers SIM_URL / TOOLBOX_URL / SUBAGENT_URL
+from Cloud Run and requires the activated venv. Six checks:
 
   1. Simulator      /status reachable, frames loaded, no publish errors
   2. Firestore      RaceState doc FRESH — this one check proves the whole
@@ -11,6 +11,8 @@ and requires the activated venv. Five checks:
                     async, this is the one place that genuinely needs them)
   4. BigQuery       fe_race10 row sanity (laps, telemetry)
   5. MCP Toolbox    toolset 'race-engineer' loads all 14 tools
+  6. Subagent       race-data-subagent Cloud Run service serving (the given
+                    live-data service the CX concierge calls via ask_race_data)
 
 Exit code = number of failed checks (0 = green light).
 """
@@ -54,7 +56,7 @@ def main() -> int:
     global fails
 
     # ------------------------------------------------------------------
-    print("== 1/5 Simulator ==")
+    print("== 1/6 Simulator ==")
     sim_url = os.environ.get("SIM_URL", "").rstrip("/")
     paused = False
     race_done = False
@@ -77,7 +79,7 @@ def main() -> int:
             bad(f"sim /status failed: {e}")
 
     # ------------------------------------------------------------------
-    print("== 2/5 Firestore (proves the whole data plane end-to-end) ==")
+    print("== 2/6 Firestore (proves the whole data plane end-to-end) ==")
     try:
         from google.cloud import firestore
         db = firestore.Client(project=os.environ["PROJECT_ID"])
@@ -110,7 +112,7 @@ def main() -> int:
         bad(f"Firestore check failed: {e}")
 
     # ------------------------------------------------------------------
-    print("== 3/5 Firestore composite indexes (race_events) ==")
+    print("== 3/6 Firestore composite indexes (race_events) ==")
     # Structured admin API — no gcloud text-scraping. (The old setup-script
     # poll filtered on a key gcloud no longer exposes and spun blind for 15
     # minutes; this is its replacement, in the one place that needs it.)
@@ -151,7 +153,7 @@ def main() -> int:
         bad(f"index check failed: {e}")
 
     # ------------------------------------------------------------------
-    print("== 4/5 BigQuery ==")
+    print("== 4/6 BigQuery ==")
     try:
         from google.cloud import bigquery
         bq = bigquery.Client(project=os.environ["PROJECT_ID"],
@@ -174,7 +176,7 @@ def main() -> int:
         bad(f"BigQuery check failed: {e}")
 
     # ------------------------------------------------------------------
-    print("== 5/5 MCP Toolbox ==")
+    print("== 5/6 MCP Toolbox ==")
     toolbox_url = os.environ.get("TOOLBOX_URL", "").rstrip("/")
     if not toolbox_url:
         bad("TOOLBOX_URL not set — is fe-toolbox deployed? (setup/3_deploy_toolbox.sh)")
@@ -194,11 +196,41 @@ def main() -> int:
             bad(f"Toolbox check failed: {e}")
 
     # ------------------------------------------------------------------
+    print("== 6/6 Race-data subagent (the concierge's live-data service) ==")
+    sub_url = os.environ.get("SUBAGENT_URL", "").rstrip("/")
+    if not sub_url:
+        bad("SUBAGENT_URL not set — is race-data-subagent deployed? "
+            "(setup/7_deploy_subagent.sh; setup/all.sh now runs it)")
+    else:
+        # The service is PRIVATE — only the CES service agent and the runtime SA
+        # may invoke it — so an UNauthenticated probe returning 401/403 actually
+        # proves it's up and correctly locked down. A connection error means the
+        # revision isn't serving. We deliberately don't POST /ask_race_data here:
+        # that fires a real LLM call; the deep "does it answer" test is the curl
+        # in deploy/RUNBOOK_race_data_subagent.md.
+        import urllib.error
+        try:
+            urllib.request.urlopen(f"{sub_url}/healthz", timeout=10)
+            ok(f"subagent up and answering at {sub_url}")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                ok(f"subagent deployed and private at {sub_url} — unauth probe "
+                   f"{e.code}, expected (CX invokes it with an ID token)")
+            elif e.code == 404:
+                ok(f"subagent serving at {sub_url} (no /healthz in this mode)")
+            else:
+                bad(f"subagent at {sub_url} returned HTTP {e.code} — check the "
+                    "race-data-subagent revision (deploy/RUNBOOK_race_data_subagent.md)")
+        except Exception as e:
+            bad(f"subagent URL set but not responding ({e}) — check the "
+                "race-data-subagent revision (rerun setup/7_deploy_subagent.sh)")
+
+    # ------------------------------------------------------------------
     print()
     if fails:
         print(f"✗ {fails} check(s) failed — fix before the event (each ✗ names its setup script)")
     else:
-        print("✓ GREEN LIGHT — the data plane is fully up")
+        print("✓ GREEN LIGHT — the backend is fully up")
     return fails
 
 

@@ -1,45 +1,92 @@
 # Build the Formula E Race-Day Companion
 
-You're going to build the AI that brings a live race to life for fans. By the end
-you'll have **two voices** running on a real second-screen app over the 2024
-Berlin E-Prix:
+You're a developer today, and you're going to build the AI that brings a live race
+to life for fans. By the end you'll have **two voices** running on a real
+second-screen app over the 2024 Berlin E-Prix — and you'll build each one with a
+different Google technology:
 
-1. **An AI Commentator** — an agent you build in Python that calls the race
-   play-by-play and follows whichever car the fan is watching.
-2. **A Fan Concierge** — a low-code chat bot you build in the console that
-   answers anything a fan asks, grounded in real data and without spoilers.
+1. **An AI Commentator** — an agent you write in **Python** with **Google's Agent
+   Development Kit (ADK)** and a **Gemini** model. It calls the race play-by-play
+   and follows whichever car the fan is watching.
+2. **A Fan Concierge** — a low-code chat bot you build in **CX Agent Studio**
+   (Google's Conversational Agents console). It answers anything a fan asks,
+   grounded in real data and without spoilers.
 
-Everything the two voices sit on top of — the live race feed, the track map, the
-data — is already running for you. **You build the voices.**
+So: **ADK in code** for the commentator, **CX Agent Studio, low-code** for the
+concierge. Everything the two voices sit on top of — the live race feed, the track
+map, the data plumbing — is already running for you. **You build the voices.**
 
 The plan: spend roughly the first two-thirds of your time on the **Commentator**
-(it's the meaty, hands-on agent build), then the rest on the **Concierge**.
+(it's the meaty, hands-on ADK build), then the rest on the **Concierge**.
 
 ---
 
-## STEP 0 — do this FIRST, before the presenter starts talking
+## STEP 0 — Get into your lab, then start your data building
 
-The build machine takes a minute to wake up. Kick it off now so it's ready when
-you are.
+Your application's data takes **15–20 minutes** to be ready, so the very first
+thing you do is kick it off — then it's done by the time you need it. Don't worry
+about understanding every piece yet; this step is just prep. Think of it this way:
+you're **setting up the data your two voices will read.** The commentator needs a
+live race feed (Firestore + BigQuery); the concierge needs two knowledge stores.
+You'll start *both* now.
 
-1. Open **Cloud Shell** from the Google Cloud console (the `>_` icon, top right).
-2. Get the code and enter it:
+### 1 · Get into your lab environment
+
+Follow the presenter's screen to log into **Qwiklabs** and **Start the lab**.
+Starting the lab spins up a **temporary Google Cloud project** and a temporary
+username/password — **that project is where everything today happens.** Open the
+Google Cloud console for it (the lab panel has the link and the credentials).
+
+> Everything you build lives in this temporary project. When the lab ends it's
+> torn down — that's expected.
+
+### 2 · Start the backend build (Cloud Shell)
+
+1. Open **Cloud Shell** — the `>_` icon, top-right of the console.
+2. Clone the repo and enter it (the presenter has the URL on the board):
    ```bash
-   cd ~/formula-e-fan-concierge      # already cloned for you; if not, ask the presenter
-   source activate.sh                # sets up your Python env — takes ~30s the first time
+   git clone <REPO_URL>
+   cd formula-e-fan-concierge
    ```
-   `source activate.sh` is the one command you'll run in **every new terminal
-   tab**. If anything ever complains about a missing module or environment, this
-   is the fix.
-3. Confirm the race is live (the presenter deployed the whole stack before the
-   event):
+3. Set up your environment, then kick off the build:
    ```bash
-   python setup/verify_checks.py
+   source activate.sh
+   bash setup/all.sh
    ```
-   You want to see **"RaceState fresh"**. That means the race is replaying and
-   flowing into the database — you're ready.
+   `setup/all.sh` stands up your **entire backend** and takes **~20 minutes**: the
+   live race feed your **commentator** reads — Firestore ("now") + BigQuery
+   ("then") — *and* the **race-data service** your **concierge** will call later
+   (pre-built for you; you never edit it). It finishes by running a green-light
+   check across every layer. **Leave this tab running and move on to the next
+   step** — you'll come back when it's done. (`source activate.sh` is the one
+   command you run in *every* new Cloud Shell tab; if anything ever complains about
+   a missing module or environment, that's the fix.)
 
-Now sit back for the intro.
+### 3 · While that runs, start the concierge's data (the data stores)
+
+Your concierge answers from two **knowledge data stores** — driver/team profiles
+and the FE rulebook — and those take **~10–15 minutes to index** before they're
+usable. So start them now, in parallel with the Cloud Shell build.
+
+Open **`solution/cx_concierge/BUILD_CONCIERGE.md`** and do **Step 1 — create the
+two data stores.** Create them, then **leave them indexing** and come back here.
+You'll wire them into the concierge later (in Challenge 5); right now you just want
+the clock running.
+
+> You don't need to understand the concierge yet — this is prep so you're never
+> stuck waiting on an index later. If your presenter has already staged the shared
+> knowledge files, this is just a few clicks; if not, `BUILD_CONCIERGE.md` tells
+> you exactly what to point at.
+
+### 4 · When `setup/all.sh` finishes
+
+It ends with a **green-light check** across all six layers. You want
+**"✓ GREEN LIGHT — the backend is fully up"** (and "RaceState fresh" in check 2) —
+that means the race is replaying and every service is deployed. To re-run the check
+any time, use `bash setup/verify.sh`.
+
+**Now read `HOW_IT_WORKS.md`** (ten minutes) while your data stores finish
+indexing. Then come back and start Challenge 1.
 
 ---
 
@@ -55,9 +102,10 @@ The finished product is one page with three regions and a chat bubble:
 You'll build the Commentator first and watch it drive that whole page. Then
 you'll build the Concierge and drop it into the corner.
 
-**Before you write anything, read `HOW_IT_WORKS.md`** (ten minutes). It explains
-what a "frame" is, why the commentator never goes quiet, and which files are
-yours versus plumbing. The rest of this guide assumes you've read it.
+Step 0 pointed you at **`HOW_IT_WORKS.md`** while your data builds — that
+ten-minute read explains what a "frame" is, why the commentator never goes quiet,
+and which files are yours versus plumbing. The rest of this guide assumes you've
+read it, so if you skipped it, now's the time.
 
 ## Two minutes of Formula E (so your commentary makes sense)
 
@@ -74,8 +122,31 @@ yours versus plumbing. The rest of this guide assumes you've read it.
 
 ## A five-minute ADK primer
 
-You'll build the commentator with **Google's Agent Development Kit (ADK)** and a
-**Gemini** model. The whole idea of an ADK agent is small:
+### First: what *is* an agent?
+
+Picture calling a company. *"Thank you for calling Company X, how can I help?"* —
+*"I have a question about my bill."* — *"One moment, I'll transfer you to our
+billing agent."* Why is there a separate **billing** agent and **tech-support**
+agent? Because they're different **skills** with different **tools** — the billing
+agent can pull up your invoice; tech support can run a line test. You route the
+caller to the specialist equipped for the job.
+
+An AI agent is the same idea: a model given a specific job, a personality, and a
+set of tools it's allowed to use. Your commentator is the "race broadcast"
+specialist.
+
+### Building one with ADK
+
+When you build an agent with **ADK**, think of it like onboarding a new employee:
+
+- The **model** (Gemini) is the **brilliant new hire** — sharp, fast, wonderful
+  with language, but knows nothing about *your* job on day one.
+- The **instruction** is the **employee manual** — who they are, how they talk,
+  what they must and must not do. **This is where you'll do almost all your work.**
+- The **tools** are the **systems you give them access to** — plain Python
+  functions they can call to look things up (here, the live-race feed).
+
+In code, that's the whole shape of it:
 
 ```python
 from google.adk.agents import Agent
@@ -83,19 +154,16 @@ from google.adk.agents import Agent
 root_agent = Agent(
     name="commentator",
     model="gemini-3.5-flash",
-    instruction="<the personality + rules you write>",   # this is where the work is
-    tools=[...],                                          # functions the agent may call
+    instruction="<the personality + rules you write>",   # the "employee manual" — your main job
+    tools=[...],                                          # the systems the agent may call
 )
 ```
 
-- The **instruction** (a.k.a. the persona/system prompt) is *most of the job* —
-  it decides how the agent behaves.
-- **Tools** are plain Python functions the agent can call to look things up. The
-  agent reads each tool's **docstring and type hints** to decide when to call it
-  and what to pass — so the docstring *is* the tool's contract.
-- The **model** does the language; your instruction and tools shape what it does.
+The agent reads each tool's **docstring and type hints** to decide when to call it
+and what to pass — so a tool's docstring *is* its contract. The model does the
+language; your instruction and tools shape what it actually does.
 
-That's it. You'll spend your time on the instruction.
+That's it. You'll spend your time writing the employee manual.
 
 ## Your workspace — a tiny, self-contained agent
 
@@ -110,29 +178,14 @@ never hunting through the codebase:
 Everything else in `starter/commentator/` (the live-race tools, the config) is
 given and marked so — you don't edit it.
 
-**Three ways to run and test your agent, smallest to biggest:**
+You'll **test as you go** — each challenge tells you exactly what to run and what
+"working" looks like, building from a quick tool check up to the whole page on
+screen. No need to run anything yet.
 
-```bash
-# 1. Prove the live-race tools work against the real feed (a sanity check):
-python scripts/test_frame_tools.py --live
-
-# 2. Watch YOUR commentator call the race in your terminal (your main test loop):
-python scripts/local_commentator.py --duration 120
-python scripts/local_commentator.py --select 13 --duration 120   # follow car 13
-
-# 3. Run the whole companion page (the final step):
-bash demo.sh                       # then open Web Preview on port 8080
-```
-
-**Stuck at any point?** The finished reference agent is right there. Run it to see
-the target, then go back to yours:
-
-```bash
-AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py --duration 120
-```
-
-And you can read the reference persona in `solution/commentator/prompts.py` — but
-try your own first; that's where the learning is.
+And you're never stranded: a **finished reference agent** ships alongside yours, so
+at any point you can run the solution to see the target or read its persona in
+`solution/commentator/prompts.py`. Each challenge points you to it when it's handy
+— but try your own first; that's where the learning is.
 
 ---
 
@@ -268,7 +321,8 @@ The full click-by-click walkthrough is
    - **`google_search`** — current / real-world / off-race questions.
    - **`ask_race_data`** — an OpenAPI tool pointing at the **given** race-data
      service, for anything about *this* race (live state + in-race stats),
-     time-honest so it can't spoil.
+     time-honest so it can't spoil. (It's been running since Step 0 — run
+     `echo $SUBAGENT_URL` in Cloud Shell for its address.)
    - **`fe_knowledge`** — the data stores of driver/team profiles + the rulebook.
 3. Deploy it as a **web widget** and confirm it answers.
 
@@ -314,6 +368,12 @@ Time left? Pick one:
 
 ## When things go sideways
 
+- **A `403`, `404`, or "Account not found" / "Regional Access Boundary" error** →
+  your Cloud Shell credentials went stale (this is *not* a bug in your code — a
+  command that worked earlier suddenly fails with a permissions-looking message).
+  Fix it: run **`gcloud auth login`**, follow the prompts to re-authorize Cloud
+  Shell, then `source activate.sh` again and re-run. This clears the vast majority
+  of "it broke and I didn't change anything" moments.
 - **"No module named…" / env errors** → you forgot `source activate.sh` in this tab.
 - **No RaceState / empty feed** → the race isn't playing. In the page's SIM bar
   hit **RESTART**, or ask the presenter to restart the simulator.
