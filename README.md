@@ -1,62 +1,92 @@
-# Formula E — The Race-Day Companion (Challenge 1)
+# Formula E — The Race-Day Companion
 
-A second-screen fan companion over the Berlin 2024 (R10) replay. The front end is
-**given** (interactive track map + car list + click-to-select + live stats panel).
-Students build **three backend agents**:
+> ## 👋 Start here
+>
+> You're building the two voices of a live-race fan app: a **Commentator** that
+> calls the race play-by-play, and a **Concierge** chat bot that answers anything
+> a fan asks. A recorded Formula E race — the 2024 Berlin E-Prix — replays through
+> your project as if it were live. Everything the two voices depend on is already
+> running for you; you build the voices.
+>
+> **Pick your path:**
+>
+> - **Building today?** → open **[STUDENT_GUIDE.md](STUDENT_GUIDE.md)** and do **Step 0**. That's your whole day.
+> - **Want the big picture first?** → **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** — a ten-minute orientation.
+> - **Running the event?** → **[RUN_OF_SHOW.md](RUN_OF_SHOW.md)** (morning-of + minute-by-minute) and **[DEMO.md](DEMO.md)** (the demo you drive).
+>
+> First move, in a Cloud Shell tab at the repo root:
+>
+> ```bash
+> source activate.sh
+> python setup/verify_checks.py     # should print a green "RaceState fresh"
+> ```
 
-1. **Commentator** (`*/commentator/`) — an **ADK** live broadcaster. Narrates the whole
-   field in third person; when the fan selects a car, it narrows focus to that car. Spoken
-   via TTS. Field-wide POV, boosted toward the selected car.
-2. **CX Concierge** (`*/cx_concierge/`) — a **CX / Conversational Agents** orchestrator.
-   Answers fan questions; grounds on RAG data stores (team/driver profiles, rules) + Google
-   Search; delegates race/stats questions to the race-data subagent.
-3. **Race-Data Subagent** (`*/race_data_subagent/`) — an **ADK** agent that owns **both**
-   worlds: Firestore "now" + BigQuery "then" (10 seasons career/results + R10), **time-honest**.
-   Runs on **Cloud Run** and serves its own `POST /ask_race_data` **OpenAPI** endpoint; CX calls it
-   via an **OpenAPI tool** (Service Agent ID Token). Validated live — see `spec/cx_integration_spike.md`.
+---
 
-This repo is a **clean fork of the Challenge 2 chassis** (`../formula-e-race-engineer/`),
-vendoring the pieces we keep and rebuilding the rest. See `spec/architecture.md` for the
-locked target architecture and `spec/` for every conversion spec.
+## What you're building
 
-## Layout
+A second-screen fan companion over the Berlin 2024 (Round 10) replay. One screen,
+two ways of talking to a fan:
+
+- **The Commentator** (you build — **ADK** + Gemini) — a live broadcaster. Narrates
+  the whole field in third person; when a fan clicks a car, it narrows focus to that
+  car. Continuous play-by-play: it's never quiet.
+- **The Concierge** (you build — **CX Agent Studio**, low-code) — the chat bubble.
+  Answers anything a fan asks, grounded on driver/team/rules knowledge, live race
+  data, and Google Search — and stays spoiler-free.
+
+The **front end is given** (interactive track map + running-order gap strip + live
+commentary feed + the chat bubble), and so is everything underneath it.
+
+## What's already running (the given stack)
+
+You don't build any of this — it's stood up for you so the two voices have a live
+race to talk about:
+
+- a **simulator** replaying the race, one frame per race-second, to Pub/Sub;
+- a **State Writer** worker pool turning frames into Firestore "now";
+- **BigQuery** + an **MCP Toolbox** holding the race history and ten seasons of careers ("then");
+- a given, time-honest **race-data subagent** the Concierge calls for live/stats questions;
+- the **companion UI** itself.
+
+See **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** for how these fit together.
+
+## The day
+
+Your work is a short series of challenges in **[STUDENT_GUIDE.md](STUDENT_GUIDE.md)**:
+get the commentator talking, give it a broadcaster's voice, make it follow the car a
+fan selects, put it on the air, then build the Concierge in CX Agent Studio and embed
+it. Each challenge has a *test-it* milestone and a *stuck?* escape hatch. First the
+commentator (roughly the first half), then the concierge.
+
+---
+
+<details>
+<summary><strong>Under the hood — repo layout (maintainers)</strong></summary>
 
 ```
-simulator/        Race replayer (Cloud Run) → Pub/Sub.            [KEPT from Ch2]
-state_writer/     Pub/Sub PULL → Firestore "now".                  [Cloud Run Worker Pool ✓]
-toolbox/          MCP Toolbox — 14 curated BigQuery tools.         [KEPT from Ch2]
-shared/           Pydantic models, scorer, Firestore reader.       [KEPT; scorer RE-AIMED, spec]
-setup/            Numbered setup scripts 1–6 + helpers.            [KEPT; step 5 rewritten, spec]
-deploy/           Per-service deploy scripts.                      [KEPT; state_writer rewritten]
-frontend/         GIVEN fan UI (map, car list, stats, CX widget).  [base from Ch2 — reworked]
-scripts/          Local test / smoke / probe utilities.            [KEPT from Ch2]
-docs/             architecture.svg.                                [REBUILD, plan in spec/]
+simulator/        Race replayer (Cloud Run) → Pub/Sub.
+state_writer/     Pub/Sub PULL → Firestore "now" (Cloud Run Worker Pool).
+toolbox/          MCP Toolbox — curated BigQuery tools.
+shared/           Pydantic models, the scorer (the "director"), Firestore reader.
+setup/            Numbered setup scripts 1–6 (+ all.sh, verify) — the data plane.
+deploy/           Per-service deploy scripts.
+frontend/         The given fan UI (map, gap strip, commentary feed, CX widget) + the commentator loop.
+race_data_subagent/  The given time-honest ADK agent CX calls (POST /ask_race_data).
+scripts/          Local test / smoke / probe utilities.
+notebooks/        One-time data prep (track outline, BigQuery load).
 
-starter/          What students build INTO (blanks + TODOs):
-  commentator/         ADK broadcaster
-  cx_concierge/        CX app config + grounding assets
-  race_data_subagent/  ADK BQ+Firestore agent, MCP server
-
-solution/         Reference build of all three packages.
-spec/             Conversion + integration specs (the source of truth for the build).
+starter/          What attendees build INTO (blanks + TODOs):
+  commentator/         ADK broadcaster — prompts.py + agent.py
+  cx_concierge/        grounding assets for the concierge
+solution/         Reference build (the answer key; the escape hatches point here).
+spec/             Architecture + conversion specs (source of truth for the build).
 ```
 
-## Three agents, three sub-teams
+**Stand up the whole data plane:** `source activate.sh` then `bash setup/all.sh`
+(steps 1–6, ~10–20 min, idempotent). The subagent deploys separately with
+`setup/7_deploy_subagent.sh`. **Coming back to a project you already built?** See
+**`DAILY_STARTUP.md`**. Event operators: **[RUN_OF_SHOW.md](RUN_OF_SHOW.md)** has the
+full provisioning sequence.
 
-The package split is also the team split: one group owns the commentator, one owns the CX
-concierge, one owns the race-data subagent. They share `shared/` (models, Firestore reader,
-the scorer pattern) and the given data plane (simulator → Pub/Sub → state writer → Firestore).
-
-## Quick start
-
-```bash
-source activate.sh          # exports PROJECT_ID/REGION/TOOLBOX_URL etc.
-bash setup/all.sh           # runs steps 1–6 (data plane + toolbox + state writer + simulator)
-```
-
-**Already built it and just coming back to run it?** See **`DAILY_STARTUP.md`** — the
-short activate → `uvicorn` → click RESTART loop.
-
-> Reuse from Ch2 is a **feature**, not a shortcut — the graded new learning lives in the UI
-> interactivity, the selection-aware commentary, the CX build + grounding, and the two-engine
-> composition. See `STUDENT_GUIDE.md` (to be authored) and `spec/architecture.md`.
+</details>

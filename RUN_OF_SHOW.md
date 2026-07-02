@@ -1,0 +1,254 @@
+# Run of show — the Race-Day Companion
+
+This is the operator's guide for the person **running** the event: what to build
+the morning of, how to open the room, and how to keep an individual, hands-on
+hackathon moving. Attendees never read this file — they read `STUDENT_GUIDE.md`.
+You read this one.
+
+The format is an **individual hackathon**: every attendee works in their own
+Qwiklabs project, at their own pace, through the challenges in `STUDENT_GUIDE.md`.
+No teams, no shared repo, no merge logistics. Your job is to stand up a demo,
+open strong, and unblock people.
+
+---
+
+## The day at a glance
+
+| Phase | Wall clock | You're doing |
+|---|---|---|
+| **Morning-of** | T−2h to T−45m | Build *your* stack, build the reference concierge, rehearse the demo |
+| **Pre-flight** | T−15m | One attendee project green end-to-end; demo tab open |
+| **Open the room** | T+0 to ~T+20m | Log-in, pull the repo, "look at this page," the two-minute demo, frame the challenge |
+| **The build (part 1)** | ~2 hours | Attendees build the **commentator** (Challenges 1–4). You circulate. |
+| **The build (part 2)** | ~1.5 hours | Attendees build the **concierge** (Challenge 5) in CX Agent Studio |
+| **Wrap** | last 20m | A couple of demos, the two-voices takeaway, where to go next |
+
+Total floor time is flexible; the natural split is **commentator first (about
+half the day), concierge second.** If you're tight on time, the concierge is the
+part to compress or make optional — the commentator is the graded core.
+
+---
+
+## What each attendee needs (read this first)
+
+Every attendee needs a Qwiklabs project with the **given stack already running**
+before they touch a line of code, because the two voices only make sense against a
+live race:
+
+- the **data plane** up — simulator → Pub/Sub → State Writer → Firestore "now"
+  (this is what the commentator narrates);
+- the **race-data subagent** deployed (this is what the concierge calls for live
+  and stats questions);
+- the **knowledge data stores** created and **finished indexing** (driver/team
+  profiles + rules — what the concierge grounds on);
+- the **repo cloned** into Cloud Shell.
+
+**The critical timing fact:** the data stores take **~10–15 minutes to index**
+after creation, and nothing works until they finish. That indexing cannot happen
+during the opening — it has to be done *ahead of doors*. Everything else
+(`setup/all.sh` + the subagent) is idempotent and quick-ish (~15–20 min), but the
+indexing is the long pole.
+
+**Two ways to get there — confirm which you're using during your dry run:**
+
+1. **Pre-provisioned (best).** The Qwiklabs lab blueprint runs the stand-up
+   automatically when each project is created, so attendees arrive to a green
+   environment. If that's how your lab is configured, your morning-of is only
+   about *your* demo stack — but you should still spin up one attendee project and
+   verify it came up green (see Pre-flight).
+2. **Attendees run it themselves.** If the lab does *not* pre-provision, the first
+   thing attendees do is `source activate.sh && bash setup/all.sh` and then
+   `bash setup/7_deploy_subagent.sh`, and *you* create + stage the data stores for
+   them (or walk them through it) early enough that indexing finishes before
+   Challenge 5. Budget ~25 minutes of "setup running in the background" and have
+   them read `HOW_IT_WORKS.md` while it churns.
+
+> The whole point of the pre-provisioned path is that attendees spend the day
+> **building the voices**, not deploying infrastructure. Aim for path 1 if the
+> platform allows it. Whichever you choose, walk it end-to-end in a throwaway
+> project a day ahead — that dry run is where you'll catch a stale image, a
+> missing API, or a data store that never finished indexing.
+
+---
+
+## Morning-of: build your stack
+
+You need your **own** project, fully built, to demo from and to answer questions
+against. Do this ~2 hours before doors — the data-store indexing is why you start
+early.
+
+**1 · Data plane (~15–20 min, mostly unattended).** New Cloud Shell tab, repo root:
+
+```bash
+source activate.sh
+bash setup/all.sh              # steps 1–6: APIs, BigQuery, Toolbox, Firestore, State Writer, Simulator + verify
+```
+
+It ends on a green summary. If a step fails, rerun `bash setup/all.sh` — completed
+steps fast-forward.
+
+**2 · The subagent (the concierge's live-data tool).**
+
+```bash
+source activate.sh            # picks up TOOLBOX_URL from step 1
+DETERMINISTIC=0 bash setup/7_deploy_subagent.sh
+echo "$SUBAGENT_URL"          # you'll paste this into the concierge's OpenAPI tool
+```
+
+**3 · Stage grounding + create the data stores NOW (they index while you work).**
+Follow `solution/cx_concierge/BUILD_CONCIERGE.md` → **Prerequisites** (stage the
+corpus to `gs://…/grounding/`) and **Step 1** (create the two stores: *FE Rules*
+and *Driver & Team Profiles*). Create them, then leave them — they'll finish
+indexing in the background while you do the next step.
+
+**4 · Build the reference concierge** while the stores index. Work through the rest
+of `BUILD_CONCIERGE.md`: create the CX agent, wire `google_search` and
+`ask_race_data` (paste `$SUBAGENT_URL`), set the spoiler-safe persona, test each
+tool in the **CX Simulator**, then attach `fe_knowledge` once the stores show
+*indexed*. Finish by embedding the widget (the snippet the deploy panel gives you)
+into `frontend/static/index.html` — or just keep the CX Simulator handy if you'd
+rather demo the concierge there.
+
+**5 · Rehearse the demo.** See `DEMO.md` for the full script. Quick version:
+
+```bash
+RUN_SOLUTION=1 FRESH=1 SPEED=2 bash demo.sh    # the finished commentator, fresh race from the grid, 2×
+```
+
+Open **Web Preview → port 8080**. Confirm: dots move on the map, the gap strip
+sorts, the commentary feed is *talking continuously*, clicking a car narrows the
+call, and the concierge bubble answers a live question and refuses a spoiler. Then
+knock the speed back to 1× for the real thing (`RUN_SOLUTION=1 bash demo.sh`).
+
+---
+
+## Pre-flight (T−15)
+
+- **One attendee project, green.** Spin up (or open) a real attendee project and
+  run `source activate.sh && python setup/verify_checks.py` — you want the green
+  "RaceState fresh." This proves the provisioning path works for *them*, not just
+  for you.
+- **Data stores indexed** in that project (and in yours). If they still say
+  *indexing*, Challenge 5 will stall — this is the thing to catch now, not at hour
+  three.
+- **Your demo tab is already open** on Web Preview 8080, race running at 1×,
+  commentary flowing. Don't launch it cold in front of the room.
+- **The one link on the board:** the **repo URL**. That's all they need to type.
+
+---
+
+## Open the room (first ~20 minutes)
+
+Keep the opening tight — the demo does the selling, not you.
+
+**1 · Get everyone in (a few minutes).** "Log into Qwiklabs and open your lab.
+Open **Cloud Shell**. Clone the repo:" — put the `git clone …` URL on the board —
+"then in the repo, look at the **README**. That page tells you exactly where to go."
+
+The README is deliberately the landing page: it routes them to `STUDENT_GUIDE.md`
+(what they'll build), `HOW_IT_WORKS.md` (the ten-minute picture), and gives them
+their literal first command. You don't have to narrate any of that — point at the
+page and let it do the work.
+
+**2 · The two-minute demo.** Switch to your open demo tab. Don't explain the
+architecture yet — just let them watch it: the map with cars moving, the running
+order shuffling, and the commentary feed *calling the race out loud in text*. Click
+a car — point out the commentary swings to follow it. Then open the chat bubble and
+ask it something live ("who's leading right now?"), then ask it to spoil the result
+("who wins?") and let it **refuse**. That refusal is the "oh, nice" moment — it's
+the whole design in one beat.
+
+**3 · Frame the challenge (two minutes).** "Everything you just saw is running in
+your project already. You're going to build the **two voices**: first the
+**commentator** — the play-by-play you just heard — and then the **concierge** —
+that chat bubble. You'll do it as a series of small challenges. Each one has a
+*test it* step so you know it works, and a *stuck?* escape hatch so you're never
+blocked. Start at **Step 0** in the Student Guide. Go."
+
+**4 · Set the rhythm.** Tell them you'll be circulating, that the first real
+milestone is **"get it talking"** (Challenge 1), and roughly when you expect the
+room to move from the commentator to the concierge.
+
+---
+
+## During the build
+
+**Part 1 — the commentator (Challenges 1–4).** This is `starter/commentator/`,
+two files: `prompts.py` (the persona — the main lesson) and `agent.py` (one short
+wiring step). They test standalone with `scripts/local_commentator.py` before ever
+touching the full app, then put it on the air with `bash demo.sh` at Challenge 4.
+
+Watch for:
+
+- **"Nothing happens / env errors"** → they opened a new Cloud Shell tab and forgot
+  `source activate.sh`. This is 80% of early stumbles. Say it once to the whole room.
+- **"It's talking but it's flat / repeats itself"** → that's the *point* of
+  Challenge 2 (the voice). Don't fix it for them — point at the persona in
+  `prompts.py` and the reference in `solution/commentator/prompts.py`.
+- **"It won't follow the car I click"** → Challenge 3. The selection beat is the
+  distinctive one; let them discover the `--select` flag and the scorer boost.
+- **Anyone truly stuck** → `AGENT_PACKAGE=solution.commentator bash demo.sh` runs
+  the reference so they can *see the target*, then diff their prompt against the
+  answer key. Unblocking, not skipping.
+
+**Milestone to call out:** when someone's own commentator is narrating on Web
+Preview 8080, they've cleared the graded core. Celebrate it out loud — it pulls the
+room forward.
+
+**Part 2 — the concierge (Challenge 5).** This moves to the browser: CX Agent
+Studio, following `solution/cx_concierge/BUILD_CONCIERGE.md`. It's low-code, so the
+failure modes are different:
+
+- **The subagent tool 401/403s** → the OpenAPI tool's auth; re-open CX once and/or
+  re-check `$SUBAGENT_URL`. Note in `BUILD_CONCIERGE.md`.
+- **`fe_knowledge` returns nothing** → the data store isn't finished indexing (or
+  they pointed at the wrong folder). This is why you created the stores at dawn.
+- **It spoils the result** → the persona/instructions aren't closing the
+  Google-Search back door. Point them at the spoiler-safe persona in the guide.
+
+Fastest place to test the concierge's *answers* is the **CX Simulator**, before
+anyone fights the embedded widget.
+
+---
+
+## The wrap (last ~20 minutes)
+
+- **Two or three demos.** Pull up a couple of attendees' commentators — the voices
+  will genuinely differ, which is the fun of it. If anyone embedded a working
+  concierge, demo the refuse-to-spoil moment again.
+- **Land the takeaway:** they built a **custom live agent** (ADK commentator) and a
+  **managed low-code agent** (CX concierge) and composed them on *one* surface. Two
+  voices, one race. That composition is the transferable idea.
+- **Where next:** the `Stretch` section in `STUDENT_GUIDE.md`, and `HOW_IT_WORKS.md`
+  for anyone who wants to understand the plumbing they were handed.
+
+---
+
+## If the room is healthy / if the room is stuck
+
+**Healthy** (most are on Challenge 3–4 by mid-morning): push the stretch goals —
+richer selection behavior, a sharper persona, getting the concierge fully embedded
+in the page rather than just the CX Simulator.
+
+**Stuck** (the room is quiet, people are heads-down and frustrated): the usual
+cause is an environment issue, not a code issue. Do a **whole-room reset**: "Every
+tab, `source activate.sh`. Anyone red on `verify_checks.py`, hand up." Fix the data
+plane for the room before you debug anyone's prompt. If time is slipping, make the
+concierge **optional** and get everyone to a talking commentator — that's the win.
+
+---
+
+## Troubleshooting (quick reference)
+
+| Symptom | Most likely cause | Move |
+|---|---|---|
+| `verify_checks.py` red / no "RaceState fresh" | data plane not up in this project, or race paused | rerun `bash setup/all.sh`; `curl $SIM_URL/resume` |
+| Commentary feed silent | `source activate.sh` skipped; or sim paused | re-source; check the simulator is running |
+| Web Preview shows a stale page | Cloud Shell proxy cache | hard-reload; the header shows a build tag — confirm it changed |
+| Commentator lines feel stale | replay speed too high | build/test at 2×, **demo at 1×** |
+| Concierge `fe_knowledge` empty | data store still indexing | wait for *indexed*; this is why they're created at dawn |
+| Concierge OpenAPI tool 401/403 | CES service-agent auth | re-open CX; re-check `$SUBAGENT_URL`; re-run the subagent deploy |
+| Concierge spoils the result | persona not closing the search back door | apply the spoiler-safe persona from `BUILD_CONCIERGE.md` |
+
+For the demo script itself — what to click, in what order, and the lines that land
+— see **`DEMO.md`**.

@@ -229,9 +229,23 @@ Each is its own focused conversation; this doc + `spec/` are the shared referenc
 - **Track B — the live spine: ✅ #9 `frame_tools`/`scorer` re-aim + #4 `commentator` DONE** (verified offline; live runbook `deploy/RUNBOOK_commentator.md`). Remaining: #8 state-writer Worker Pool whenever convenient.
 - **Track C — surface:** #7 frontend adaptation — now unblocked on the agent side: the commentator emits `{type:"radio", selected_car, ...}` and consumes `{type:"select"}` via `CommentatorLoop.set_selection()`; #7 wires `frontend/main.py` to it. #12 `architecture.svg` anytime.
 
-**Last: #10 doc suite & run of show** — needs the build settled.
+**Last: #10 doc suite & run of show** — in progress (HOW_IT_WORKS + STUDENT_GUIDE + demo.sh drafted; DEMO + RUN_OF_SHOW next).
 
-Suggested next move: **#7 frontend adaptation** (wire the given UI's car-select to the commentator loop and render `{type:"radio"}` deliveries) — both agent voices (Track A concierge, Track B commentator) now exist for it to consume. #8 state-writer Worker Pool can run in parallel.
+### 🔖 Backlog — final checks (attempt once the whole build is validated end-to-end)
+
+- **CX concierge one-command presenter setup (stretch).** Researched & feasible: the data
+  stores are Vertex AI Search / **Discovery Engine** — Terraform-able
+  (`google_discovery_engine_data_store` + `_search_engine`) over the profiles+rules already
+  staged to GCS by the grounding notebook; the concierge agent itself imports **headlessly** via
+  the CES REST API `apps:importApp` (`POST ces.googleapis.com/v1/.../apps:importApp`, async
+  Operation, `ces.apps.import` IAM), with `environment.json` retargeting data-store URIs + the
+  subagent endpoint + project. Plan: **build the concierge once → Export from Agent Studio →
+  commit the archive → a `setup/` script Terraforms the stores + runs `importApp`.** If it works:
+  script + document it. If not: ship manual Agent-Studio instructions. NB: Discovery Engine
+  indexing takes ~10–15 min — presenter runs this *ahead of the event*, not at doors-open. Also
+  confirm whether the web-widget **deployment** (the `deployments/…` channel in the embed) comes
+  with the import or needs a separate create call.
+- **#12 `architecture.svg` rebuild** — for the Race-Day Companion; plan in `spec/architecture_svg_plan.md`.
 
 ---
 
