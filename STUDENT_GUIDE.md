@@ -32,10 +32,10 @@ You'll start *both* now.
 
 ### 1 · Get into your lab environment
 
-Follow the presenter's screen to log into **Qwiklabs** and **Start the lab**.
+Follow the presenter's screen to log into **Qwiklabs** and **Start** the lab.
 Starting the lab spins up a **temporary Google Cloud project** and a temporary
 username/password — **that project is where everything today happens.** Open the
-Google Cloud console for it (the lab panel has the link and the credentials).
+Google Cloud console for it (the lab panel has the link and the credentials). The simplest approach is to right-click the button that reads **Open Google Cloud console** and **Open link in incognito window**.
 
 > Everything you build lives in this temporary project. When the lab ends it's
 > torn down — that's expected.
@@ -43,12 +43,21 @@ Google Cloud console for it (the lab panel has the link and the credentials).
 ### 2 · Start the backend build (Cloud Shell)
 
 1. Open **Cloud Shell** — the `>_` icon, top-right of the console.
-2. Clone the repo and enter it (the presenter has the URL on the board):
+2. **Authenticate first, before anything else.** Run:
    ```bash
-   git clone <REPO_URL>
+   gcloud auth login
+   ```
+   Follow the link, choose your **lab** account, and paste the verification code
+   back. Doing this up front heads off a common Cloud Shell error where commands
+   fail with a **`Regional Access Boundary`** / **`404 … account not found`**
+   message. (If you ever hit that error later, this is the fix — just run
+   `gcloud auth login` again and re-`source activate.sh`.)
+3. Clone the repo and enter it (the presenter has the URL on the board):
+   ```bash
+   git clone https://github.com/haggman/formula-e-fan-concierge
    cd formula-e-fan-concierge
    ```
-3. Set up your environment, then kick off the build:
+4. Set up your environment, then kick off the build:
    ```bash
    source activate.sh
    bash setup/all.sh
@@ -64,29 +73,63 @@ Google Cloud console for it (the lab panel has the link and the credentials).
 
 ### 3 · While that runs, start the concierge's data (the data stores)
 
-Your concierge answers from two **knowledge data stores** — driver/team profiles
-and the FE rulebook — and those take **~10–15 minutes to index** before they're
-usable. So start them now, in parallel with the Cloud Shell build.
+Your **Concierge** is the chat bubble in the fan UI — a chatbot that lets fans ask
+questions about the race, the drivers, the teams, and the rules. To answer the
+"who is this driver?" and "what does this rule mean?" questions, it reads from two
+**knowledge data stores**: one holding driver & team profiles, one holding the FE
+rulebook. These take **~10–15 minutes to index**, so you'll create them **now** —
+while the backend build runs — and they'll be ready by the time you build the
+concierge in Challenge 5. You don't need to understand the concierge yet; this is
+just prep so you're never stuck waiting on an index later.
 
-Open **`solution/cx_concierge/BUILD_CONCIERGE.md`** and do **Step 1 — create the
-two data stores.** Create them, then **leave them indexing** and come back here.
-You'll wire them into the concierge later (in Challenge 5); right now you just want
-the clock running.
+You'll build them in **AI Applications** (Google's Vertex AI Search). In the Cloud
+console's **search bar** at the top, type **`AI Applications`** and open it (accept
+the terms if you're prompted). Go to **Data Stores → Create Data Store** and make
+**two** stores:
 
-> You don't need to understand the concierge yet — this is prep so you're never
-> stuck waiting on an index later. If your presenter has already staged the shared
-> knowledge files, this is just a few clicks; if not, `BUILD_CONCIERGE.md` tells
-> you exactly what to point at.
+**Store 1 — FE Rules**
+
+1. Source: **Cloud Storage**. Kind of data: **Unstructured documents**. Sync frequency: **One time**.
+2. For the folder, enter: `class-demo/formula-e/grounding/rules`
+3. Parser: choose **Layout Parser** — these are the FIA rulebook PDFs, and layout
+   parsing preserves their section/clause structure so answers stay precise. Turn
+   on **table annotations**, **image annotations**, and **Include ancestor headings
+   in chunks**.
+4. Name it **`FE Rules`** and click **Create**.
+
+**Store 2 — Driver & Team Profiles**
+
+5. **Create Data Store** again → **Cloud Storage** / **Unstructured documents** / **One time**.
+6. For the folder, enter: `class-demo/formula-e/grounding/profiles`
+7. Parser: leave the **default** — these are plain-text files, so no Layout Parser needed.
+8. Name it **`Driver and Team Profiles`** and click **Create**.
+
+Both stores now index in the background (~10–15 min). **Leave them and come back
+here** — you'll wire them into the concierge in Challenge 5.
 
 ### 4 · When `setup/all.sh` finishes
 
-It ends with a **green-light check** across all six layers. You want
-**"✓ GREEN LIGHT — the backend is fully up"** (and "RaceState fresh" in check 2) —
-that means the race is replaying and every service is deployed. To re-run the check
-any time, use `bash setup/verify.sh`.
+First, **make sure it's actually done.** If you got back here and the Cloud Shell
+tab is still churning, that's fine — just give it another minute or two and let it
+finish before you go on.
 
-**Now read `HOW_IT_WORKS.md`** (ten minutes) while your data stores finish
-indexing. Then come back and start Challenge 1.
+When it completes it ends with a **green-light check** across all six layers. You
+want **"✓ GREEN LIGHT — the backend is fully up"** (and "RaceState fresh" in check
+2) — that means the race is replaying and every service is deployed.
+
+Now **re-run activate** in that same tab:
+
+```bash
+source activate.sh
+```
+
+Why again? The build just created several services (the simulator, the toolbox, the
+race-data service), and re-running `activate.sh` picks up their URLs into your shell
+so your later commands can find them. (To re-run the green-light check any time:
+`bash setup/verify.sh`.)
+
+**Then read `HOW_IT_WORKS.md`** (ten minutes) while your data stores finish
+indexing. Come back and start Challenge 1.
 
 ---
 

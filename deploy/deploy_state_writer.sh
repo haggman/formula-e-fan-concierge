@@ -9,9 +9,11 @@
 #
 # Idempotent: re-running updates the pool and re-configures the subscription.
 #
-# NOTE: Cloud Run worker pools were GA-ing around this build. If `gcloud run
-# worker-pools deploy` or its flags differ in your gcloud, adjust the DEPLOY
-# block below — the rest (image build, pull subscription, IAM) is standard.
+# NOTE: worker pools scale MANUALLY via --instances=N — NOT the
+# --min-instances/--max-instances autoscaling flags that regular Cloud Run
+# *services* take (that mismatch is a classic worker-pools deploy failure). The
+# DEPLOY block below uses --instances=1; the rest (image build, pull
+# subscription, IAM) is standard.
 #
 # Required env vars (set by sourcing activate.sh): PROJECT_ID, REGION
 
@@ -138,6 +140,27 @@ else
     echo "    repo $REPO_NAME exists"
 fi
 
+# --- Cloud Build permissions (fresh-project safety) ---
+# New GCP projects no longer provision the legacy Cloud Build service account, so
+# `gcloud builds submit` runs as the default *compute* SA — which starts WITHOUT
+# the roles a build needs: write build logs, push to Artifact Registry, and read
+# the source staging bucket. On a fresh project this is the FIRST custom image
+# build in setup, so it's the first place the gap bites (steps 6 + 7 build too and
+# inherit these project-level grants). Idempotent.
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+CB_BUILD_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+echo ">>> Ensuring the Cloud Build service account (${CB_BUILD_SA}) can build..."
+for role in roles/logging.logWriter roles/artifactregistry.writer roles/storage.admin; do
+    if gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+        --member="serviceAccount:${CB_BUILD_SA}" \
+        --role="$role" --condition=None --quiet >/dev/null 2>&1; then
+        echo "    granted $role"
+    else
+        echo "    WARN: could not grant $role to ${CB_BUILD_SA} (rerun if the build fails)"
+    fi
+done
+sleep 5   # let the grants propagate before the build submits
+
 IMAGE_TAG="$(date -u +%Y%m%d-%H%M%S)"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/state-writer:${IMAGE_TAG}"
 
@@ -156,6 +179,10 @@ echo "    built and pushed: $IMAGE"
 # 1 Hz frames, single race → size 1 is plenty (idempotency makes scaling safe
 # but unnecessary). No URL, no port, no concurrency/timeout — it's not a service.
 echo ">>> Deploying Cloud Run worker pool..."
+# Worker pools use MANUAL scaling with a single --instances=N (a fixed instance
+# count) — NOT the --min-instances/--max-instances autoscaling flags that regular
+# Cloud Run *services* take. One instance is plenty for a 1 Hz single-race feed,
+# and idempotent writes make it safe.
 gcloud run worker-pools deploy "$POOL_NAME" \
     --image="$IMAGE" \
     --region="$REGION" \
@@ -163,8 +190,7 @@ gcloud run worker-pools deploy "$POOL_NAME" \
     --service-account="$SA_EMAIL" \
     --cpu=1 \
     --memory=512Mi \
-    --min-instances=1 \
-    --max-instances=1 \
+    --instances=1 \
     --set-env-vars="GOOGLE_CLOUD_PROJECT=${PROJECT_ID},SUBSCRIPTION_NAME=${SUBSCRIPTION_NAME}" \
     --quiet
 

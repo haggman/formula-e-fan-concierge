@@ -8,9 +8,11 @@
 > deploy (size 1) + a **pull** subscription (`--clear-push-config` converts an existing push sub) +
 > `roles/pubsub.subscriber`, with the push-auth IAM (run.invoker, tokenCreator, service-agent) removed.
 > `state_writer/main.py` tombstoned; `scripts/seed_test_state.py` is now Firestore-direct only (the
-> `/ingest` path is gone). **Confirm at deploy time:** the exact `gcloud run worker-pools deploy`
-> verb/flags (esp. `--min-instances`/`--max-instances`) against current gcloud — worker pools were
-> GA-ing around this build. Note learned in build: the Pub/Sub *pull* client hands `message.data` as
+> `/ingest` path is gone). **Deploy-flag fix (2026-07-02):** `gcloud run worker-pools deploy` scales
+> MANUALLY via a single `--instances=N` — it rejects the `--min-instances`/`--max-instances`
+> autoscaling flags that regular Cloud Run *services* take (that was a live failure on a fresh
+> Qwiklabs project; the image build succeeded, the deploy errored on the flags). Deploy now uses
+> `--instances=1`. Note learned in build: the Pub/Sub *pull* client hands `message.data` as
 > the raw published bytes (no base64) — the base64 in the spec sketch is push-envelope only.
 
 Resolves open question **#5**. Converts the state writer from a FastAPI **push**-subscription
