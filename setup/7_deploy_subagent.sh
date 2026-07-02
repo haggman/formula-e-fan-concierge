@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step 7 — Deploy the race-data subagent to Cloud Run (race-data-subagent)
+# Step 7/7 — Deploy the race-data subagent to Cloud Run (race-data-subagent)
 # WHERE: Cloud Shell, repo root, after `source activate.sh`
 # WHAT:  bash setup/7_deploy_subagent.sh
 #
@@ -22,7 +22,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source setup/_lib.sh
 require_activation
-banner "Step 7 — Deploy the race-data subagent to Cloud Run (race-data-subagent)"
+banner "Step 7/7 — Deploy the race-data subagent to Cloud Run (race-data-subagent)"
 bash deploy/deploy_race_data_subagent.sh
 echo ""
 echo "Verify + wire CX: see deploy/RUNBOOK_race_data_subagent.md"

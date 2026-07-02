@@ -106,16 +106,31 @@ else
     echo "    topic $TOPIC_NAME exists"
 fi
 
-# --- Create/convert the PULL subscription ---
-# A pull subscription has no push endpoint. If a push subscription from the old
-# deploy exists, --clear-push-config converts it to pull in place.
+# --- Create/ensure the PULL subscription ---
+# We want a plain PULL subscription (no push endpoint). Newer gcloud dropped
+# `--clear-push-config` from `subscriptions update`, so we don't convert in place:
+# if an existing subscription carries a legacy PUSH endpoint we recreate it clean;
+# otherwise we just refresh the ack deadline. (A fresh project simply hits the
+# create branch.)
 echo ">>> Configuring Pub/Sub PULL subscription..."
 if gcloud pubsub subscriptions describe "$SUBSCRIPTION_NAME" --project="$PROJECT_ID" >/dev/null 2>&1; then
-    gcloud pubsub subscriptions update "$SUBSCRIPTION_NAME" \
-        --clear-push-config \
-        --ack-deadline=60 \
-        --project="$PROJECT_ID"
-    echo "    updated subscription $SUBSCRIPTION_NAME to pull"
+    PUSH_EP="$(gcloud pubsub subscriptions describe "$SUBSCRIPTION_NAME" \
+        --project="$PROJECT_ID" --format='value(pushConfig.pushEndpoint)' 2>/dev/null || true)"
+    if [[ -n "$PUSH_EP" ]]; then
+        echo "    existing subscription is PUSH — recreating it as pull"
+        gcloud pubsub subscriptions delete "$SUBSCRIPTION_NAME" --project="$PROJECT_ID" --quiet
+        gcloud pubsub subscriptions create "$SUBSCRIPTION_NAME" \
+            --topic="$TOPIC_NAME" \
+            --ack-deadline=60 \
+            --message-retention-duration=10m \
+            --project="$PROJECT_ID"
+        echo "    recreated pull subscription $SUBSCRIPTION_NAME"
+    else
+        gcloud pubsub subscriptions update "$SUBSCRIPTION_NAME" \
+            --ack-deadline=60 \
+            --project="$PROJECT_ID"
+        echo "    subscription $SUBSCRIPTION_NAME already pull — ack-deadline refreshed"
+    fi
 else
     gcloud pubsub subscriptions create "$SUBSCRIPTION_NAME" \
         --topic="$TOPIC_NAME" \

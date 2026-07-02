@@ -82,9 +82,10 @@ while the backend build runs — and they'll be ready by the time you build the
 concierge in Challenge 5. You don't need to understand the concierge yet; this is
 just prep so you're never stuck waiting on an index later.
 
-You'll build them in **AI Applications** (Google's Vertex AI Search). In the Cloud
-console's **search bar** at the top, type **`AI Applications`** and open it (accept
-the terms if you're prompted). Go to **Data Stores → Create Data Store** and make
+You'll build them in **AI Applications** — Google Cloud's platform for building
+search and grounding over your own data. In the Cloud console's **search bar** at
+the top, type **`AI Applications`** and open it (accept the terms if you're
+prompted). Go to **Data Stores → Create Data Store** and make
 **two** stores:
 
 **Store 1 — FE Rules**
