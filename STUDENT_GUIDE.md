@@ -318,6 +318,15 @@ Peek at the `Agent` class you imported to find the exact argument names.
 bash scripts/race_reset_for_test.sh
 python scripts/local_commentator.py --duration 90
 ```
+
+`local_commentator.py` **is the caller** — a terminal-sized stand-in for that
+production loop. Every couple of seconds it reads the live race from Firestore,
+ranks it with `shared/scorer.py`, builds the prompt (the same
+`build_commentary_prompt` you read), calls *your* agent, and prints the line here.
+In the real app, `frontend/commentator_loop.py` does the identical job and streams
+the lines to the companion page instead of your terminal. So when you run this,
+you're watching your agent do exactly what it'll do in production.
+
 Commentary lines should print every few seconds, and the car numbers and positions
 should match the real race. It'll sound flat and repetitive — that's exactly what
 Challenge 2 fixes. Grounded first, polished next.
@@ -334,7 +343,23 @@ from your environment.
 commentator you'd actually listen to. This is the heart of the build, and it's
 almost entirely in `ROOT_AGENT_INSTRUCTION` (your "employee manual").
 
-**Do this:** rewrite your instruction so the commentator:
+**First, read your own Challenge 1 output critically.** It's grounded, but it gives
+itself away. Look for these tells — each one is something your new instruction
+should fix:
+
+- **It invents closeness it can't know.** Phrases like *"glued to his gearbox"* or
+  *"right on his tail"* imply a time-gap between cars. You only have positions and
+  order — there is *no* gap data — so that's the model making things up.
+- **It reads numbers instead of telling a story.** *"…at 122 kilometers an hour"* in
+  every line is the model reciting the data. The speeds are real, but a broadcaster
+  uses a number sparingly, for effect — the story is positions, battles, momentum.
+- **Every line restarts.** It keeps re-explaining *"the safety car continues…"*
+  instead of *continuing* from its last line. It's handed the recent lines it said —
+  it should build on them, not repeat them.
+- **It's wordy.** Full names every time, long dense sentences. A real broadcast is
+  tighter: 2–3 crisp sentences, and a surname after the first mention.
+
+**Now rewrite the instruction** so the commentator:
 
 - **Talks in third person** about the field — "car 5 is through on car 6" — never
   "we"/"you", never a single driver's radio.
