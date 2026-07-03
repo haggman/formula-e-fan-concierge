@@ -1,18 +1,20 @@
 """Commentator agent (ADK) — STARTER. Stand up the broadcaster here.
 
 This file is short on purpose. Almost everything is given; you wire the agent
-together in ONE place (the TODO below).
+together in ONE place (the `root_agent` TODO below).
 
-What's already done for you:
-  - the model and a sensible retry config (GIVEN, below);
+What's already given:
+  - MODEL — the Gemini model the agent runs on (the FE_MODEL knob);
+  - shared_config — retry/backoff so a momentary model hiccup doesn't drop a line;
   - your persona text, imported from prompts.py (that's YOUR build);
   - the four field-wide live tools, imported from tools/frame_tools.py (GIVEN
     infrastructure — they read the live race from Firestore).
 
-Your job (Tier A, then C): construct `root_agent` so it uses your persona and
-the four tools. The agent's job at runtime is to take a trigger prompt (with the
-authoritative snapshot + the "fan is watching car N" line) and produce one
-spoken commentary call.
+Your job (Challenge 1): construct `root_agent`. You'll build it FIRST with
+`tools=[]` and watch it invent the race, THEN add the four tools and watch it
+narrate the real one. At runtime the agent takes each beat's prompt (the snapshot,
+the ranked action, the "watching car N" line) and returns the next lines of
+commentary.
 
 `adk web` and the loop discover this module via __init__.py, which expects a
 module-level `root_agent`.
@@ -63,20 +65,20 @@ shared_config = types.GenerateContentConfig(
 )
 
 # ----------------------------------------------------------------------------
-# TODO(student): build the agent.
+# TODO(student): build the agent (Challenge 1).
 #
-# Construct an ADK Agent and assign it to `root_agent`. Pass:
+# Replace `root_agent = None` with an ADK Agent. Pass:
 #   name="commentator",
 #   model=MODEL,
 #   generate_content_config=shared_config,
 #   description=ROOT_AGENT_DESCRIPTION,
 #   instruction=ROOT_AGENT_INSTRUCTION,
-#   tools=[get_field_state, get_recent_events, get_events_in_range,
-#          get_field_am_status],
+#   tools=[...],
 #
-# Tier A tip: to SEE why grounding matters, first try it with tools=[] and an
-# empty/partial persona — watch it invent positions. Then add your persona and
-# the tools and watch it narrate the real race.
+# Move 1: start with tools=[] and run it — with no way to see the race, it will
+#         INVENT positions and moves (grounding matters!).
+# Move 2: add the four tools and run it again — now it narrates the real race:
+#   tools=[get_field_state, get_recent_events, get_events_in_range, get_field_am_status]
 # ----------------------------------------------------------------------------
 
 root_agent = None  # TODO(student): root_agent = Agent(...)

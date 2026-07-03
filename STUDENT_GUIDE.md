@@ -42,8 +42,33 @@ Google Cloud console for it (the lab panel has the link and the credentials). Th
 
 ### 2 · Start the backend build (Cloud Shell)
 
-1. Open **Cloud Shell** — the `>_` icon, top-right of the console.
-2. **Authenticate first, before anything else.** Run:
+Everything from here runs in **Cloud Shell** — a free Linux terminal and code editor
+built right into the console. One minute of orientation first, because a couple of
+its quirks trip people up.
+
+**Open it** with the **Activate Cloud Shell** button (top-right of the console):
+
+![The Activate Cloud Shell button](docs/CloudShell.png)
+
+**Pop it out into its own tab** — Cloud Shell is far easier to work in full-screen.
+Use the open-in-new-window button:
+
+![Open Cloud Shell in its own browser tab](docs/open-in-new-tab.png)
+
+**Know your two panes.** Cloud Shell gives you a **terminal** (where you run
+commands) and a built-in **Editor** (essentially VS Code, for editing files). The
+buttons up top toggle the terminal panel on and off and open the Editor:
+
+![Toggle the terminal panel on and off](docs/toggle-terminal.png)
+
+> ⚠️ **One gotcha worth knowing:** the small terminal *inside* the Cloud Shell
+> **Editor** view can be flaky. Do your command-line work in the **main Cloud Shell
+> terminal**, and use the **Editor** just for editing files. With Cloud Shell popped
+> out in its own tab, flipping between the terminal and the editor is easy.
+
+Now, in the terminal:
+
+1. **Authenticate first, before anything else.** Run:
    ```bash
    gcloud auth login
    ```
@@ -52,12 +77,12 @@ Google Cloud console for it (the lab panel has the link and the credentials). Th
    fail with a **`Regional Access Boundary`** / **`404 … account not found`**
    message. (If you ever hit that error later, this is the fix — just run
    `gcloud auth login` again and re-`source activate.sh`.)
-3. Clone the repo and enter it (the presenter has the URL on the board):
+2. Clone the repo and enter it (the presenter has the URL on the board):
    ```bash
    git clone https://github.com/haggman/formula-e-fan-concierge
    cd formula-e-fan-concierge
    ```
-4. Set up your environment, then kick off the build:
+3. Set up your environment, then kick off the build:
    ```bash
    source activate.sh
    bash setup/all.sh
@@ -129,8 +154,11 @@ race-data service), and re-running `activate.sh` picks up their URLs into your s
 so your later commands can find them. (To re-run the green-light check any time:
 `bash setup/verify.sh`.)
 
-**Then read `HOW_IT_WORKS.md`** (ten minutes) while your data stores finish
-indexing. Come back and start Challenge 1.
+**Then read [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md)** (ten minutes) — it's the
+picture of how the whole system fits together, and it makes everything after this
+easier. Your data stores keep indexing in the background; you won't need them until
+you build the concierge much later, so there's no rush on those. When you're ready,
+start Challenge 1.
 
 ---
 
@@ -238,38 +266,88 @@ at any point you can run the solution to see the target or read its persona in
 You'll grow your commentator from "barely talks" to "on the air," adding one
 capability per challenge. Each challenge ends in something you can *see working*.
 
-## Challenge 1 — Get your commentator talking (~20 min)
+> **Before every test below, run `bash scripts/race_reset_for_test.sh`.** The
+> replay plays once and then just sits at the finished race — not much to commentate
+> on. This helper rewinds it to a busy mid-race moment (15:00) and runs it forward
+> at 2×, so every test sees real action. Run it, give it a couple of seconds, then
+> run the test.
 
-**Goal:** the simplest possible agent that produces commentary.
+## Challenge 1 — Get it grounded (~25 min)
 
-**Do this** in `starter/commentator/`:
+**Goal:** stand up the agent and prove the single most important idea in the whole
+build — *an agent is only as good as the tools you give it.* You'll do it in two
+moves: build the agent **blind** and watch it *invent* the race, then give it
+**eyes** and watch it narrate the *real* one.
 
-1. In `prompts.py`, write a first draft of `ROOT_AGENT_INSTRUCTION` — just a
-   sentence or two: *"You are a live Formula E TV commentator. Describe what's
-   happening in the race in an exciting way."* Don't polish it yet. Fill in a
-   one-line `ROOT_AGENT_DESCRIPTION` too.
-2. In `agent.py`, build `root_agent`: an `Agent` with `name`, `model=MODEL`,
-   `generate_content_config=shared_config`, your `description` and `instruction`,
-   and — for now — `tools=[get_field_state, get_recent_events,
-   get_events_in_range, get_field_am_status]` (they're already imported for you).
+### A quick tour of `agent.py`
 
-**Test it (your milestone):**
+Open `starter/commentator/agent.py`. Most of it is given — here's what you're
+looking at:
+
+- **`MODEL`** — which Gemini model powers the agent (from `FE_MODEL`, defaulting to
+  `gemini-3.5-flash`). This is the "brilliant new hire."
+- **`shared_config`** — a `GenerateContentConfig` that adds sensible retry/backoff
+  so a momentary model hiccup doesn't drop a line. Given; leave it as-is.
+- the **four frame tools**, already imported for you — `get_field_state`,
+  `get_recent_events`, `get_events_in_range`, `get_field_am_status`. These read the
+  live race from Firestore. You don't write them; you just decide whether to hand
+  them to the agent.
+- **`root_agent = None`** — the placeholder you're about to fill in. The loop and
+  `adk web` look for a module-level `root_agent`.
+
+### Move 1 — build it blind (no tools)
+
+Replace the `root_agent = None` placeholder with an `Agent`, but with **no tools
+yet**:
+
+```python
+root_agent = Agent(
+    name="commentator",
+    model=MODEL,
+    generate_content_config=shared_config,
+    description=ROOT_AGENT_DESCRIPTION,
+    instruction=ROOT_AGENT_INSTRUCTION,
+    tools=[],                       # <-- deliberately empty, for now
+)
+```
+
+Test it:
 ```bash
+bash scripts/race_reset_for_test.sh          # rewind to a lively point (15:00 @ 2x)
+python scripts/local_commentator.py --duration 60
+```
+
+It'll happily produce exciting commentary — and it's **complete fiction.** With no
+tools, the model can't see the race, so it invents drivers, positions, and moves.
+*That's* the lesson: an ungrounded model makes things up, confidently.
+
+### Move 2 — give it eyes (add the tools)
+
+Now hand it the four tools:
+
+```python
+    tools=[get_field_state, get_recent_events, get_events_in_range, get_field_am_status],
+```
+
+Test again:
+```bash
+bash scripts/race_reset_for_test.sh
 python scripts/local_commentator.py --duration 90
 ```
-Your terminal should print commentary lines every few seconds. It won't be
-polished — it might be flat or repetitive — but **your agent is calling a real,
-live race.** That's the milestone.
 
-**Stuck?** Compare against
-`AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py`, and
-peek at `solution/commentator/agent.py` for the exact wiring.
+**Milestone:** the commentary now tracks the *real* race — the car numbers and
+positions line up with what's actually happening. It'll still sound flat and
+repetitive; that's completely fine, and it's exactly what the next challenge fixes.
+What matters here is that it's **grounded.**
+
+**Stuck?** `AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py`
+runs the reference, and `solution/commentator/agent.py` shows the exact wiring.
 
 ## Challenge 2 — Give it a broadcaster's voice (~30–40 min)
 
-**Goal:** turn a robot reading facts into a commentator you'd actually listen to.
-This is the heart of the whole build — it's almost entirely in
-`ROOT_AGENT_INSTRUCTION`.
+**Goal:** your agent is grounded but robotic — it reads facts. Now turn it into a
+commentator you'd actually listen to. This is the heart of the build, and it's
+almost entirely in `ROOT_AGENT_INSTRUCTION` (your "employee manual").
 
 **Do this:** rewrite your instruction so the commentator:
 
@@ -288,6 +366,7 @@ This is the heart of the whole build — it's almost entirely in
 
 **Test it (your milestone):**
 ```bash
+bash scripts/race_reset_for_test.sh
 python scripts/local_commentator.py --duration 150
 ```
 Read the output as a transcript. It should read like a broadcast — flowing,
@@ -313,6 +392,7 @@ is selected, cover the front of the field.*
 
 **Test it (your milestone):**
 ```bash
+bash scripts/race_reset_for_test.sh
 python scripts/local_commentator.py --select 13 --duration 150
 ```
 Every line should now open on car 13 and its fight. Run it again without
