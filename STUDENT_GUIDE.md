@@ -424,7 +424,11 @@ live feed, click-to-follow, and (optionally) spoken aloud.
 bash scripts/race_reset_for_test.sh    # same lively mid-race start as your other tests
 bash demo.sh
 ```
-Then open **Web Preview on port 8080** (the toolbar button in Cloud Shell).
+Then open the page with the **Web Preview** button in Cloud Shell — it's in the
+top-right toolbar (the small screen-with-eye icon); click it and choose **"Preview on
+port 8080."** First time through, don't click the `http://0.0.0.0:8080` link the
+terminal prints — that's the server's internal bind address and won't open in your
+browser. Web Preview is the way in.
 
 **Test it (your milestone):**
 - The track map shows the cars going round; the field strip shows the order.
@@ -669,8 +673,9 @@ click **Click to create a version** to make a version. Then set:
 
 ![Widget appearance settings + Public Access](docs/cx-widget-settings.png)
 
-**Create channel.** You'll get a **Deployment ID** plus two code snippets — one for
-`<head>`, one for `<body>`:
+**Create channel.** The Channel-created screen shows a **Deployment ID** plus two
+code snippets (one for `<head>`, one for `<body>`). **Copy the Deployment ID** now —
+click the copy icon on that row — you'll paste it in the next step:
 
 ![The Channel created screen — Deployment ID and the head/body snippets](docs/cx-embed.png)
 
@@ -689,8 +694,21 @@ loads the SDK, but you don't touch it. Everything is identical for every deploym
 > project won't open — the bubble appears, but clicking it does nothing (there's no
 > reachable session). This is the single most common reason the widget "doesn't work."
 
-**3 · See it.** Re-run `bash demo.sh`, open Web Preview on 8080, and the chat bubble
-bottom-right is now backed by *your* concierge, sitting next to *your* commentator. 🎉
+**3 · See it.** Re-run `bash demo.sh`, then open the page with the **Web Preview**
+button in Cloud Shell (top-right toolbar → *"Preview on port 8080"*) — *not* the
+`http://0.0.0.0:8080` link the terminal prints, which is only the server's internal
+address. The chat bubble is now bottom-right, backed by *your* concierge, next to
+*your* commentator.
+
+Click the bubble and confirm the real thing works on the page:
+
+- *"Who's winning currently?"* → the live standings.
+- *"How's Da Costa doing?"* → his live position and energy.
+- *"What's Attack Mode?"* → grounded from your knowledge store.
+- *"Who wins the race?"* → refuses.
+
+That's the whole two-voice product on one screen — your commentator calling the race
+and your concierge answering questions, spoiler-free. 🎉
 
 ---
 
@@ -707,6 +725,17 @@ Time left? Pick one:
   hype-caller, a dry tactician) and A/B them.
 - **Deepen the concierge.** Add a tool, or tighten its instructions so answers
   never garble.
+- **Ship the page to a real URL (advanced).** Cloud Shell's Web Preview is just for
+  you. To put the companion page on a public **Cloud Run** URL, `deploy/deploy_frontend.sh`
+  builds and deploys it: `bash deploy/deploy_frontend.sh`. This one's a proper
+  stretch — read the script's header first, because a few things have to line up:
+  the service needs Firestore + Vertex access, the two `--min-instances=1
+  --no-cpu-throttling` settings are load-bearing (your commentator loop is a
+  background task that dies under scale-to-zero), and you pick which commentator it
+  runs with `DEPLOY_AGENT_PACKAGE=starter.commentator` (or leave the default
+  reference). Your embedded concierge rides along, since it's baked into
+  `index.html`. Work out the rest from the script and the errors it gives you —
+  that's the exercise.
 
 ---
 
