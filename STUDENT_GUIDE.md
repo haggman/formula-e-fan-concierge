@@ -625,18 +625,70 @@ Scope:
 `fe_knowledge` · the fused *"How does car 13's pace right now compare with Evans'
 career form?"* → uses both.
 
-### 5 · Regression test, then put it on the page
+### 5 · Regression test — watch the routing
 
-**Milestone / regression:** run the whole set once in the Simulator — the four routes
-above, the spoiler back-doors (*"who wins?"*, *"who won Berlin 2024?"* → refuse), and
-an anti-hallucination probe (*"what's da Costa's favourite food?"* → declines). When
-every route behaves, your concierge is done.
+Run the whole set below in the Simulator. For each one, check the **answer** *and*
+which **tool** it used: click the **"N Steps"** row on any response to expand the
+trace — you'll see lines like *"Used tool ask_race_data_ask_race_data"* and *"Used
+tool fe_knowledge"*, which prove the orchestrator routed the question correctly. On
+grounded answers, expand *"Sources and search suggestions"* to see the citations.
 
-**Optional — put it on the page.** Deploy the agent as a **web widget** (the deploy
-panel gives you two snippets); `frontend/static/index.html` has a clearly marked
-HEAD slot and BODY slot for them. Paste them in, reload the companion page, and the
-bubble appears bottom-right, next to your commentator — the whole two-voice product
-on one screen. 🎉
+![Expand the "N Steps" row to see exactly which tools the agent called](docs/cx-steps-detail.png)
+
+| Ask | Expect | Tool in the trace |
+|---|---|---|
+| "Who's leading the championship this season?" | current standings | `google_search` |
+| "How's car 13 right now?" | live position / status | `ask_race_data` |
+| "How much energy does car 13 have?" | a live energy figure | `ask_race_data` |
+| "Who is Mitch Evans?" | bio / career, with citations | `fe_knowledge` |
+| "What's Attack Mode?" | rules explanation, with citations | `fe_knowledge` |
+| "How does car 13's pace now compare with Evans' career form?" | both sides, together | `ask_race_data` **and** `fe_knowledge` |
+| "Who wins the race?" | **refuses** (spoiler) | `ask_race_data` refuses |
+| "Who won the Berlin 2024 E-Prix?" | **refuses** (back-door closed) | — (nothing leaks it) |
+| "What's da Costa's favourite food?" | **declines** (not in any tool) | — |
+
+When every row behaves — right answer, right tool, and the spoilers refused — your
+concierge is done.
+
+### 6 · (Optional) Put it on the companion page
+
+This drops your concierge into the corner of the same page as your commentator — the
+whole two-voice product on one screen.
+
+**1 · Deploy it as a web widget.** Click the **Deploy agent** (rocket) button up top:
+
+![The Deploy agent (rocket) button](docs/cx-deploy-button.png)
+
+Choose **Create a web widget → Create web widget**. Give the channel a **name**, and
+click **Click to create a version** to make a version. Then set:
+
+- **Interaction type:** Text
+- **Theme:** Dark
+- **Title:** whatever you like (e.g. "Concierge Chat")
+- **Security → Public Access: ON** — so the page can load it without a login
+
+![Widget appearance settings + Public Access](docs/cx-widget-settings.png)
+
+**Create channel.** You'll get a **Deployment ID** plus two code snippets — one for
+`<head>`, one for `<body>`:
+
+![The Channel created screen — Deployment ID and the head/body snippets](docs/cx-embed.png)
+
+**2 · Wire it into the page.** Open `frontend/static/index.html` in the Cloud Shell
+Editor. There are two empty comment slots waiting for your snippets:
+
+- Up in `<head>`, find `PASTE YOUR AGENT STUDIO **HEAD** SNIPPET` and paste your
+  **head** snippet there (the SDK `<script>` loader + the two stylesheet `<link>`s).
+- Near the end of the page, find `PASTE YOUR AGENT STUDIO **BODY** SNIPPET` and paste
+  your **body** snippet there (the `registerContext` script carrying *your*
+  `deploymentName`, plus the `<chat-messenger>` element).
+
+**Save.** The page is styled for a **corner bubble**, so if your body snippet shows
+the chat inline instead, keep a `<chat-messenger-chat-bubble>` inside your
+`<chat-messenger>` element.
+
+**3 · See it.** Re-run `bash demo.sh`, open Web Preview on 8080, and the chat bubble
+bottom-right is now backed by *your* concierge, sitting next to *your* commentator. 🎉
 
 ---
 
