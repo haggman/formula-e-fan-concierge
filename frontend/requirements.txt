@@ -1,10 +1,9 @@
-# Frontend container dependencies (chunk 13) — engine mode only.
+# Frontend container dependencies.
 #
-# Deliberately SLIM: no google-adk, no toolbox-core. The deployed frontend
-# runs AGENT_MODE=engine and talks to Agent Engine via the aiplatform SDK;
-# the agent's own runtime lives on the engine. AGENT_MODE=local inside this
-# container is unsupported by design (LocalAgentClient's deferred imports
-# would fail) — local mode is the Cloud Shell dev path.
+# Supports AGENT_MODE=local: the commentator runs IN-PROCESS in this container
+# (InMemoryRunner), so google-adk is required. deploy/deploy_frontend.sh runs
+# local mode. (The older engine-mode deploy talked to Agent Engine via the
+# aiplatform SDK and could omit ADK — that path is not used by this lab.)
 fastapi>=0.115
 uvicorn[standard]>=0.32
 httpx>=0.27
@@ -13,3 +12,6 @@ google-cloud-firestore>=2.19
 google-cloud-texttospeech>=2.20
 google-cloud-speech>=2.26
 google-cloud-aiplatform[agent_engines]>=1.70
+# ADK + Gemini for in-process (local-mode) agent execution. Matches the root
+# requirements.txt so the container runs the same agent stack as `demo.sh`.
+google-adk[toolbox]>=1.0,<2

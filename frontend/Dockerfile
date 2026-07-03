@@ -6,15 +6,14 @@ WORKDIR /app
 COPY frontend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Shared models + the agent package (prompts/config/snapshot/state_client —
-# the agent RUNTIME lives on Agent Engine; see frontend/requirements.txt)
+# Shared models + the agent packages. In local mode the commentator runs
+# IN-PROCESS here (google-adk is installed), so both packages must resolve
+# in-container. AGENT_PACKAGE=starter.commentator ships the student's own build.
 COPY shared/ ./shared/
 COPY solution/ ./solution/
-# Bonus deploy path: either agent package must resolve in-container
-# (AGENT_PACKAGE=starter.race_engineer ships your own agent).
 COPY starter/ ./starter/
 
-# The service itself (main.py, engineer_loop.py, agent_client.py, tts/stt, static UI)
+# The service itself (main.py, commentator_loop.py, agent_client.py, tts, static UI)
 COPY frontend/ ./frontend/
 
 ENV PYTHONUNBUFFERED=1 \
