@@ -42,9 +42,11 @@ Google Cloud console for it (the lab panel has the link and the credentials). Th
 
 ### 2 · Start the backend build (Cloud Shell)
 
-Everything from here runs in **Cloud Shell** — a free Linux terminal and code editor
-built right into the console. One minute of orientation first, because a couple of
-its quirks trip people up.
+Most of your hands-on work — the whole commentator build — happens in **Cloud
+Shell**, a free Linux terminal and code editor built into the console. (A few
+things, like the data stores and the concierge, you'll do in the console's web UI;
+this section is about the Cloud Shell part.) One minute of orientation first,
+because a couple of its quirks trip people up.
 
 **Open it** with the **Activate Cloud Shell** button (top-right of the console):
 
@@ -272,76 +274,59 @@ capability per challenge. Each challenge ends in something you can *see working*
 > at 2×, so every test sees real action. Run it, give it a couple of seconds, then
 > run the test.
 
-## Challenge 1 — Get it grounded (~25 min)
+## Challenge 1 — Build the agent (~25 min)
 
-**Goal:** stand up the agent and prove the single most important idea in the whole
-build — *an agent is only as good as the tools you give it.* You'll do it in two
-moves: build the agent **blind** and watch it *invent* the race, then give it
-**eyes** and watch it narrate the *real* one.
+**Goal:** stand up the commentator agent yourself and get grounded play-by-play in
+your terminal.
 
-### A quick tour of `agent.py`
+### First, read the persona
 
-Open `starter/commentator/agent.py`. Most of it is given — here's what you're
-looking at:
+Open `starter/commentator/prompts.py` and read it top to bottom. You're setting two
+things here: `ROOT_AGENT_DESCRIPTION` (the agent's one-line "job title") and
+`ROOT_AGENT_INSTRUCTION` (its "employee manual"). Both ship deliberately basic —
+that's your starting point; you'll grow the instruction in the next challenges.
 
-- **`MODEL`** — which Gemini model powers the agent (from `FE_MODEL`, defaulting to
-  `gemini-3.5-flash`). This is the "brilliant new hire."
-- **`shared_config`** — a `GenerateContentConfig` that adds sensible retry/backoff
-  so a momentary model hiccup doesn't drop a line. Given; leave it as-is.
-- the **four frame tools**, already imported for you — `get_field_state`,
-  `get_recent_events`, `get_events_in_range`, `get_field_am_status`. These read the
-  live race from Firestore. You don't write them; you just decide whether to hand
-  them to the agent.
-- **`root_agent = None`** — the placeholder you're about to fill in. The loop and
-  `adk web` look for a module-level `root_agent`.
+Then read the GIVEN `build_commentary_prompt` at the bottom. It shows you *exactly*
+what your agent is handed every beat: the lines it just said, the ranked action, the
+**live field snapshot**, and the fan's selection. That's the key idea to take in:
+**the loop hands your agent the race.** A deterministic loop
+(`frontend/commentator_loop.py`) reads Firestore, uses `shared/scorer.py` to rank
+what's worth talking about, and pushes all of it into the prompt. Your agent's job
+is to turn those facts into *words* — it's a broadcaster reading a live feed, not a
+reporter digging for the story.
 
-### Move 1 — build it blind (no tools)
+### Now build the agent
 
-Replace the `root_agent = None` placeholder with an `Agent`, but with **no tools
-yet**:
+Open `starter/commentator/agent.py`. The model (`MODEL`), the retry config
+(`shared_config`), your persona, and the four live-race tools are all given and
+imported at the top. Your one job is to replace `root_agent = None` with a real ADK
+`Agent`. **Don't copy a snippet — assemble it yourself.** It needs:
 
-```python
-root_agent = Agent(
-    name="commentator",
-    model=MODEL,
-    generate_content_config=shared_config,
-    description=ROOT_AGENT_DESCRIPTION,
-    instruction=ROOT_AGENT_INSTRUCTION,
-    tools=[],                       # <-- deliberately empty, for now
-)
-```
+- a **name** (`"commentator"` works);
+- the **model** — pass `MODEL`;
+- the retry config — pass `shared_config` (it's the `generate_content_config`);
+- its **description** and **instruction** — the two values you just read in `prompts.py`;
+- its **tools** — the four `get_*` functions imported at the top. (In this design
+  the loop already feeds it the snapshot, so it rarely *needs* to call them — but a
+  well-equipped agent keeps them on hand. You'll see tools do real work in the
+  concierge.)
 
-Test it:
-```bash
-bash scripts/race_reset_for_test.sh          # rewind to a lively point (15:00 @ 2x)
-python scripts/local_commentator.py --duration 60
-```
+Peek at the `Agent` class you imported to find the exact argument names.
 
-It'll happily produce exciting commentary — and it's **complete fiction.** With no
-tools, the model can't see the race, so it invents drivers, positions, and moves.
-*That's* the lesson: an ungrounded model makes things up, confidently.
-
-### Move 2 — give it eyes (add the tools)
-
-Now hand it the four tools:
-
-```python
-    tools=[get_field_state, get_recent_events, get_events_in_range, get_field_am_status],
-```
-
-Test again:
+**Test it (your milestone):**
 ```bash
 bash scripts/race_reset_for_test.sh
 python scripts/local_commentator.py --duration 90
 ```
+Commentary lines should print every few seconds, and the car numbers and positions
+should match the real race. It'll sound flat and repetitive — that's exactly what
+Challenge 2 fixes. Grounded first, polished next.
 
-**Milestone:** the commentary now tracks the *real* race — the car numbers and
-positions line up with what's actually happening. It'll still sound flat and
-repetitive; that's completely fine, and it's exactly what the next challenge fixes.
-What matters here is that it's **grounded.**
-
-**Stuck?** `AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py`
-runs the reference, and `solution/commentator/agent.py` shows the exact wiring.
+**Nothing prints?** Don't debug blind — check the final `Done. {...}` line and see
+**"When things go sideways"** below; the usual causes are the model needing a switch
+or the race not running. `AGENT_PACKAGE=solution.commentator python
+scripts/local_commentator.py` runs the reference, so you can tell your code apart
+from your environment.
 
 ## Challenge 2 — Give it a broadcaster's voice (~30–40 min)
 
@@ -498,9 +483,25 @@ Time left? Pick one:
   Fix it: run **`gcloud auth login`**, follow the prompts to re-authorize Cloud
   Shell, then `source activate.sh` again and re-run. This clears the vast majority
   of "it broke and I didn't change anything" moments.
+- **Commands that read the race just HANG** — `verify.sh` check 2,
+  `test_frame_tools.py`, or `local_commentator.py` sit there with no output *and no
+  error* → your **Application Default Credentials** went stale. This is *different*
+  from the `gcloud auth login` above: the Python clients (Firestore, Vertex) use
+  **ADC**, not the CLI login, so the CLI fix doesn't touch it. Fix:
+  **`gcloud auth application-default login`**, then `source activate.sh` and retry.
+  (`activate.sh` now warns you at the top if it detects this.)
 - **"No module named…" / env errors** → you forgot `source activate.sh` in this tab.
-- **No RaceState / empty feed** → the race isn't playing. In the page's SIM bar
-  hit **RESTART**, or ask the presenter to restart the simulator.
+- **`local_commentator.py` prints no commentary at all** → read the final
+  `Done. {...}` line, it tells you which of two things is happening:
+  - `{'empty': N}` (the model returned nothing) → almost always the **model isn't
+    available** in your project. Switch it:
+    `export FE_MODEL=gemini-2.5-flash GOOGLE_CLOUD_LOCATION=us-central1` and re-run.
+    (Also try running the reference — `AGENT_PACKAGE=solution.commentator python
+    scripts/local_commentator.py` — if *it's* silent too, it's your environment,
+    not your code.)
+  - `(no RaceState yet — is the simulator running?)` on repeat → the race isn't
+    live. Run `bash scripts/race_reset_for_test.sh`, wait a few seconds, retry.
+  - `{'dropped': N}` with `✗ line dropped: …` → read the error on that line.
 - **Commentary is blank or errors** → check your `agent.py` builds `root_agent`
   (not `None`) and that your `instruction` isn't empty.
 - **It invents seconds or says "on his gearbox"** → tighten the honesty rule in

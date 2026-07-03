@@ -60,6 +60,22 @@ export GOOGLE_GENAI_USE_VERTEXAI=1
 export GOOGLE_CLOUD_PROJECT="$PROJECT_ID"
 export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
 
+# --- Credential preflight (Application Default Credentials) ---
+# The Python clients (Firestore, Vertex) authenticate via ADC, NOT the gcloud CLI
+# login. In lab projects ADC can go stale, and then EVERY Firestore read HANGS
+# silently — verify.sh check 2, scripts/test_frame_tools.py, and
+# scripts/local_commentator.py all just sit there with no output and no error.
+# Catch it here with a bounded check and name the exact fix, rather than letting it
+# hang later. Non-fatal (this file is sourced — never exit the user's shell).
+if ! timeout 8 gcloud auth application-default print-access-token >/dev/null 2>&1; then
+    echo ""
+    echo "  ⚠️  Application Default Credentials look stale or unavailable."
+    echo "      Python clients (Firestore/Vertex) will HANG on reads until you fix this."
+    echo "      Run:  gcloud auth application-default login"
+    echo "      then: source activate.sh"
+    echo ""
+fi
+
 # --- MCP Toolbox URL (auto-discovered from Cloud Run; bounded by timeout so
 # a fresh project's first gcloud call can't silently hang the activation) ---
 if [[ -z "${TOOLBOX_URL:-}" ]]; then

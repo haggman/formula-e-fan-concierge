@@ -10,11 +10,11 @@ What's already given:
   - the four field-wide live tools, imported from tools/frame_tools.py (GIVEN
     infrastructure — they read the live race from Firestore).
 
-Your job (Challenge 1): construct `root_agent`. You'll build it FIRST with
-`tools=[]` and watch it invent the race, THEN add the four tools and watch it
-narrate the real one. At runtime the agent takes each beat's prompt (the snapshot,
-the ranked action, the "watching car N" line) and returns the next lines of
-commentary.
+Your job (Challenge 1): construct `root_agent` from the pieces above — your persona
+plus the four tools. At runtime a loop hands the agent each beat's prompt (the live
+snapshot, the ranked action, the "watching car N" line) and it returns the next
+lines of commentary. (The loop pushes it the snapshot, so it narrates from that and
+rarely needs to call the tools — but a well-equipped agent keeps them on hand.)
 
 `adk web` and the loop discover this module via __init__.py, which expects a
 module-level `root_agent`.
@@ -67,18 +67,10 @@ shared_config = types.GenerateContentConfig(
 # ----------------------------------------------------------------------------
 # TODO(student): build the agent (Challenge 1).
 #
-# Replace `root_agent = None` with an ADK Agent. Pass:
-#   name="commentator",
-#   model=MODEL,
-#   generate_content_config=shared_config,
-#   description=ROOT_AGENT_DESCRIPTION,
-#   instruction=ROOT_AGENT_INSTRUCTION,
-#   tools=[...],
-#
-# Move 1: start with tools=[] and run it — with no way to see the race, it will
-#         INVENT positions and moves (grounding matters!).
-# Move 2: add the four tools and run it again — now it narrates the real race:
-#   tools=[get_field_state, get_recent_events, get_events_in_range, get_field_am_status]
+# Replace `root_agent = None` with an ADK `Agent` you assemble yourself. It needs a
+# name, the MODEL, shared_config (as generate_content_config), the description and
+# instruction imported from prompts.py, and the four tools imported above. Check
+# the Agent class for the exact argument names.
 # ----------------------------------------------------------------------------
 
 root_agent = None  # TODO(student): root_agent = Agent(...)
