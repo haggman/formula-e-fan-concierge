@@ -404,7 +404,10 @@ function renderGapStrip(cars) {
     place(items.slice(split), avail * 0.89, avail);
     const dx = avail * 0.85;
     div.style.left = dx.toFixed(1) + "px"; div.style.display = "block";
-    lbl.style.left = dx.toFixed(1) + "px"; lbl.style.display = "block";
+    // label sits under the "well behind" group itself (centered on the trailing cars)
+    const txs = items.slice(split).map(o => targetX[o.c.car]).filter(x => x != null);
+    const lblx = txs.length ? (Math.min(...txs) + Math.max(...txs)) / 2 + boxW / 2 : dx;
+    lbl.style.left = lblx.toFixed(1) + "px"; lbl.style.display = "block";
   } else {
     place(items, 0, avail);
     div.style.display = "none"; lbl.style.display = "none";

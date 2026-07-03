@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Deploy the pit-wall frontend to Cloud Run (chunk 13, pass 2).
+# Deploy the companion-page frontend to Cloud Run (LOCAL mode — commentator
+# runs in-process, no Agent Engine needed).
 #
 # WHERE: Cloud Shell (Qwiklabs student account), repo root, venv active
 # WHAT:  bash deploy/deploy_frontend.sh
+#        DEPLOY_AGENT_PACKAGE=starter.commentator bash deploy/deploy_frontend.sh
 #
 # Idempotent: re-running rebuilds the image and updates the service.
 #
 # Two Cloud Run settings here are LOAD-BEARING, not tuning:
 #   --min-instances=1 --max-instances=1
-#       The engineer loop and state poller are BACKGROUND TASKS inside the
-#       service. Scale-to-zero kills the engineer; a second instance is a
-#       second engineer making duplicate radio calls. Exactly one.
+#       The commentator loop and state poller are BACKGROUND TASKS inside the
+#       service. Scale-to-zero kills the loop; a second instance is a second
+#       commentator making duplicate calls. Exactly one.
 #   --no-cpu-throttling
 #       Background tasks need CPU BETWEEN requests. Default request-based
 #       throttling would freeze the trigger loop whenever no HTTP request
@@ -35,19 +37,14 @@ fi
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-# Which agent package the deployed frontend resolves prompts/config/persona
-# through. Default: the reference. Bonus path:
-#   export DEPLOY_AGENT_PACKAGE=starter.race_engineer
-# ships YOUR agent with the deployed pit wall.
-DEPLOY_AGENT_PACKAGE="${DEPLOY_AGENT_PACKAGE:-solution.race_engineer}"
+# Which agent package the deployed page runs the commentator through.
+# Default: the reference. Ship YOUR build instead with:
+#   export DEPLOY_AGENT_PACKAGE=starter.commentator
+DEPLOY_AGENT_PACKAGE="${DEPLOY_AGENT_PACKAGE:-solution.commentator}"
 
-# --- The deployed engine (required: this frontend runs AGENT_MODE=engine) ---
-ENGINE_FILE="${REPO_ROOT}/deploy/.engine_resource"
-if [[ ! -f "$ENGINE_FILE" ]]; then
-    echo "ERROR: ${ENGINE_FILE} not found — run deploy/deploy_agent_engine.sh first." >&2
-    exit 1
-fi
-ENGINE_RESOURCE="$(tr -d '[:space:]' < "$ENGINE_FILE")"
+# This deploys in LOCAL mode: the commentator runs in-process inside the container
+# (InMemoryRunner, exactly like demo.sh) — no Agent Engine required. The container's
+# service account calls Vertex directly, so it needs aiplatform.user (granted below).
 
 # --- The simulator (for the SIM control bar proxy) ---
 # REQUIRED: an empty SIM_URL gets baked into the service env and every
@@ -76,7 +73,7 @@ echo "Project: $PROJECT_ID"
 echo "Region:  $REGION"
 echo "Service: $SERVICE_NAME"
 echo "SA:      $SA_EMAIL"
-echo "Engine:  $ENGINE_RESOURCE"
+echo "Mode:    local (commentator in-process)"
 echo "Sim:     ${SIM_URL:-<none>}"
 echo "AgentPkg: ${DEPLOY_AGENT_PACKAGE}"
 echo "=================================================================="
@@ -90,7 +87,6 @@ gcloud services enable \
     aiplatform.googleapis.com \
     firestore.googleapis.com \
     texttospeech.googleapis.com \
-    speech.googleapis.com \
     --project="$PROJECT_ID"
 
 # --- Wait for the Cloud Run admin API to actually serve ---
@@ -117,14 +113,11 @@ else
 fi
 
 # --- IAM grants ---
-# datastore.user  — Firestore reads (state poller + engineer loop)
-# aiplatform.user — invoke the Agent Engine
-# speech.client   — Speech-to-Text V2 recognize (push-to-talk); unlike TTS,
-#                   STT recognizers are IAM resources, so the SA needs this.
-#                   (Worked in Cloud Shell only via the student account's
-#                   broad roles — classic dev-vs-deployed IAM gap.)
+# datastore.user  — Firestore reads (state poller + commentator loop)
+# aiplatform.user — call Vertex/Gemini in-process (local mode)
+# (TTS for the LIVE AUDIO toggle needs no IAM role — the API alone is enough.)
 echo ">>> Granting roles..."
-for role in roles/datastore.user roles/aiplatform.user roles/speech.client; do
+for role in roles/datastore.user roles/aiplatform.user; do
     # New SAs can take tens of seconds to propagate into IAM on a fresh
     # project — retry instead of dying on "Service account ... does not exist".
     granted=0
@@ -197,7 +190,7 @@ gcloud run deploy "$SERVICE_NAME" \
     --concurrency=80 \
     --timeout=3600 \
     --session-affinity \
-    --set-env-vars="AGENT_MODE=engine,AGENT_ENGINE_RESOURCE=${ENGINE_RESOURCE},GOOGLE_CLOUD_PROJECT=${PROJECT_ID},PROJECT_ID=${PROJECT_ID},RACE_ID=berlin_2024_r10,SIM_URL=${SIM_URL},AGENT_PACKAGE=${DEPLOY_AGENT_PACKAGE}" \
+    --set-env-vars="AGENT_MODE=local,GOOGLE_GENAI_USE_VERTEXAI=1,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},PROJECT_ID=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-global},RACE_ID=berlin_2024_r10,SIM_URL=${SIM_URL},AGENT_PACKAGE=${DEPLOY_AGENT_PACKAGE}" \
     --quiet
 
 # Post-deploy describe can hit a stale API frontend (SERVICE_DISABLED
@@ -222,7 +215,7 @@ echo "Pit wall: $URL"
 echo "=================================================================="
 echo ""
 echo "Notes:"
-echo "  - min=max=1 instance + no-cpu-throttling: the engineer loop is a"
+echo "  - min=max=1 instance + no-cpu-throttling: the commentator loop is a"
 echo "    background task — this keeps exactly one running, always."
 echo "  - Websocket idle timeout is 3600s; the browser reconnects anyway."
 echo "  - Toolbox auth flip (pass 3) is separate: deploy/lockdown_toolbox.sh"

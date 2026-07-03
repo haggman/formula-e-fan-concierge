@@ -424,11 +424,10 @@ live feed, click-to-follow, and (optionally) spoken aloud.
 bash scripts/race_reset_for_test.sh    # same lively mid-race start as your other tests
 bash demo.sh
 ```
-Then open the page with the **Web Preview** button in Cloud Shell — it's in the
-top-right toolbar (the small screen-with-eye icon); click it and choose **"Preview on
-port 8080."** First time through, don't click the `http://0.0.0.0:8080` link the
-terminal prints — that's the server's internal bind address and won't open in your
-browser. Web Preview is the way in.
+Then open the page — two ways, both work. The quickest, especially the first time:
+**click the `http://0.0.0.0:8080` link the terminal prints** — Cloud Shell makes it
+clickable and opens the page for you. Or use the **Web Preview** button in the
+top-right toolbar (the small screen-with-eye icon) → **"Preview on port 8080."**
 
 **Test it (your milestone):**
 - The track map shows the cars going round; the field strip shows the order.
@@ -683,7 +682,7 @@ click the copy icon on that row — you'll paste it in the next step:
 wired in for you — the head SDK loader, the corner-bubble markup, and the styling.
 The one thing it's missing is *your* deployment. Open `frontend/static/index.html`
 in the Cloud Shell Editor, **search for `REPLACE_WITH_YOUR_DEPLOYMENT_ID`** (in the
-BODY slot, near line 215), and replace it with the **Deployment ID** from your
+BODY slot, around line 230), and replace it with the **Deployment ID** from your
 Create-channel screen. That single line is the only change. **Save.**
 
 (The head snippet a few lines above is already filled in — worth a look to see what
@@ -694,11 +693,10 @@ loads the SDK, but you don't touch it. Everything is identical for every deploym
 > project won't open — the bubble appears, but clicking it does nothing (there's no
 > reachable session). This is the single most common reason the widget "doesn't work."
 
-**3 · See it.** Re-run `bash demo.sh`, then open the page with the **Web Preview**
-button in Cloud Shell (top-right toolbar → *"Preview on port 8080"*) — *not* the
-`http://0.0.0.0:8080` link the terminal prints, which is only the server's internal
-address. The chat bubble is now bottom-right, backed by *your* concierge, next to
-*your* commentator.
+**3 · See it.** Re-run `bash demo.sh`, then open the page — click the
+`http://0.0.0.0:8080` link the terminal prints (Cloud Shell opens it for you), or use
+the **Web Preview** button (*"Preview on port 8080"*). The chat bubble is now
+bottom-right, backed by *your* concierge, next to *your* commentator.
 
 Click the bubble and confirm the real thing works on the page:
 
@@ -726,16 +724,15 @@ Time left? Pick one:
 - **Deepen the concierge.** Add a tool, or tighten its instructions so answers
   never garble.
 - **Ship the page to a real URL (advanced).** Cloud Shell's Web Preview is just for
-  you. To put the companion page on a public **Cloud Run** URL, `deploy/deploy_frontend.sh`
-  builds and deploys it: `bash deploy/deploy_frontend.sh`. This one's a proper
-  stretch — read the script's header first, because a few things have to line up:
-  the service needs Firestore + Vertex access, the two `--min-instances=1
-  --no-cpu-throttling` settings are load-bearing (your commentator loop is a
-  background task that dies under scale-to-zero), and you pick which commentator it
-  runs with `DEPLOY_AGENT_PACKAGE=starter.commentator` (or leave the default
-  reference). Your embedded concierge rides along, since it's baked into
-  `index.html`. Work out the rest from the script and the errors it gives you —
-  that's the exercise.
+  you. To put the companion page on a public **Cloud Run** URL, run
+  `bash deploy/deploy_frontend.sh` — it builds the image, grants the service Firestore
+  + Vertex access, and deploys it in **local mode** (your commentator runs inside the
+  container — no Agent Engine needed). Ship *your* build with
+  `DEPLOY_AGENT_PACKAGE=starter.commentator bash deploy/deploy_frontend.sh`, or leave
+  the default reference. Your embedded concierge rides along, since it's baked into
+  `index.html`. Read the script header for *why* the `--min-instances=1
+  --no-cpu-throttling` settings are load-bearing (the commentator loop is a background
+  task). It takes ~5 minutes and prints a public URL at the end.
 
 ---
 
