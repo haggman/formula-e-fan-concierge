@@ -40,6 +40,12 @@ from shared.state_client import get_state_client
 
 # --- resolved through the AGENT_PACKAGE seam (starter vs solution commentator) ---
 root_agent = agent_module("agent").root_agent
+if root_agent is None:
+    raise SystemExit(
+        f"root_agent is None in package '{AGENT_PACKAGE}'. Build your commentator in "
+        "starter/commentator/agent.py (Challenge 1) first, or run the reference:\n"
+        "  AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py"
+    )
 build_commentary_prompt = agent_module("prompts").build_commentary_prompt
 snapshot_dict = agent_module("snapshot").snapshot_dict
 

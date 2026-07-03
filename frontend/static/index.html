@@ -145,8 +145,11 @@
   #simbar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
   #sim-msg { margin-left: auto; }
 
-  /* CX concierge chat widget — fixed help-bubble in the bottom-right corner */
-  chat-messenger { position: fixed; bottom: 16px; right: 16px; width: 64px; height: 64px; z-index: 999; }
+  /* CX concierge chat widget — pinned bottom-right. Do NOT set width/height: the
+     chat-messenger-chat-bubble expands into a chat panel, and a fixed 64x64 box
+     CLIPS that panel — the bubble shows, but the opened chat renders behind it and
+     clicks do nothing. Let the component size itself; just pin the corner + raise it. */
+  chat-messenger { position: fixed; bottom: 16px; right: 16px; z-index: 2147483000; }
 </style>
 <!-- ===================================================================== -->
 <!-- CX CONCIERGE — PASTE YOUR AGENT STUDIO **HEAD** SNIPPET BELOW HERE.    -->

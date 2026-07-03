@@ -98,6 +98,12 @@ class LocalAgentClient:
         from google.adk.runners import InMemoryRunner
 
         root_agent = agent_module("agent").root_agent
+        if root_agent is None:
+            raise RuntimeError(
+                f"root_agent is None in package '{AGENT_PACKAGE}'. Build your "
+                "commentator in starter/commentator/agent.py (Challenge 1) first — "
+                "or run the finished reference with:  RUN_SOLUTION=1 bash demo.sh"
+            )
 
         self.runner = InMemoryRunner(agent=root_agent, app_name=APP_NAME)
         self._qa_session_id: str | None = None

@@ -677,10 +677,13 @@ click **Click to create a version** to make a version. Then set:
 **2 · Wire it into the page.** Open `frontend/static/index.html` in the Cloud Shell
 Editor. There are two empty comment slots waiting for your snippets:
 
-- Up in `<head>`, find `PASTE YOUR AGENT STUDIO **HEAD** SNIPPET` and paste your
-  **head** snippet there (the SDK `<script>` loader + the two stylesheet `<link>`s).
-- Near the end of the page, find `PASTE YOUR AGENT STUDIO **BODY** SNIPPET` and paste
-  your **body** snippet there (the `registerContext` script carrying *your*
+- The **HEAD** slot is at the **very end of the `<head>` section** (just above
+  `</head>`, around line 150): find `PASTE YOUR AGENT STUDIO **HEAD** SNIPPET` and
+  paste your **head** snippet there (the SDK `<script>` loader + the two stylesheet
+  `<link>`s).
+- The **BODY** slot is **near line 210** — it's easy to scroll past, so use your
+  editor's search: find `PASTE YOUR AGENT STUDIO **BODY** SNIPPET` and paste your
+  **body** snippet there (the `registerContext` script carrying *your*
   `deploymentName`, plus the `<chat-messenger>` element).
 
 **Save.** The page is styled for a **corner bubble**, so if your body snippet shows
@@ -747,6 +750,11 @@ Time left? Pick one:
   - `(no RaceState yet — is the simulator running?)` on repeat → the race isn't
     live. Run `bash scripts/race_reset_for_test.sh`, wait a few seconds, retry.
   - `{'dropped': N}` with `✗ line dropped: …` → read the error on that line.
+- **`demo.sh` (or the test) crashes at startup** with `Either app or both app_name
+  and agent must be provided` / `root_agent is None` → your commentator agent isn't
+  built yet. Finish Challenge 1 in `starter/commentator/agent.py` (replace
+  `root_agent = None` with your `Agent`), or run the finished reference page with
+  `RUN_SOLUTION=1 bash demo.sh`.
 - **Commentary is blank or errors** → check your `agent.py` builds `root_agent`
   (not `None`) and that your `instruction` isn't empty.
 - **It invents seconds or says "on his gearbox"** → tighten the honesty rule in
