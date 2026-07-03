@@ -359,7 +359,10 @@ should fix:
 - **It's wordy.** Full names every time, long dense sentences. A real broadcast is
   tighter: 2–3 crisp sentences, and a surname after the first mention.
 
-**Now rewrite the instruction** so the commentator:
+**Now open `starter/commentator/prompts.py` and look at your
+`ROOT_AGENT_INSTRUCTION`.** That one basic sentence is what's producing everything
+above — the whole voice comes from these few words. Rewrite it into a real
+broadcast persona so the commentator:
 
 - **Talks in third person** about the field — "car 5 is through on car 6" — never
   "we"/"you", never a single driver's radio.
@@ -418,6 +421,7 @@ live feed, click-to-follow, and (optionally) spoken aloud.
 
 **Do this:**
 ```bash
+bash scripts/race_reset_for_test.sh    # same lively mid-race start as your other tests
 bash demo.sh
 ```
 Then open **Web Preview on port 8080** (the toolbar button in Cloud Shell).
@@ -437,38 +441,171 @@ commentator, so you can compare side by side.
 
 ---
 
-## Challenge 5 — Build the Fan Concierge (~45–60 min)
+## Challenge 5 — Build the Fan Concierge (~60–75 min)
 
-Now the second voice — the **ask-anything** chat bubble. This one is **low-code**:
-you build it in **CX Agent Studio** in the console, not in Python. It answers a
-fan's questions — live ("how's car 13 right now?"), historical ("tell me about
-Vandoorne"), the rules ("what's Attack Mode?"), and general knowledge — always
-from real tools, and it **refuses spoilers** ("who wins?").
+The second voice — the **ask-anything** chat bubble. This one is **low-code**: you
+build it in **CX Agent Studio** (Google's Conversational Agents console), not in
+Python. It's an **orchestrator**: it answers every fan question by routing it to a
+grounded tool — never from its own memory — and it **refuses spoilers**.
 
-The full click-by-click walkthrough is
-**`solution/cx_concierge/BUILD_CONCIERGE.md`** — follow it. In short, you'll:
+You'll build it **incrementally**: add one tool, test it, watch how the agent
+behaves, then grow its instructions to match. That's the whole lesson — you *see*
+the orchestrator gain each capability. Three tools, in this order:
 
-1. Create a fan-concierge agent in CX Agent Studio and give it a fan-voiced,
-   spoiler-safe persona.
-2. Wire its three tools, one at a time, testing after each in the built-in
-   Simulator:
-   - **`google_search`** — current / real-world / off-race questions.
-   - **`ask_race_data`** — an OpenAPI tool pointing at the **given** race-data
-     service, for anything about *this* race (live state + in-race stats),
-     time-honest so it can't spoil. (It's been running since Step 0 — run
-     `echo $SUBAGENT_URL` in Cloud Shell for its address.)
-   - **`fe_knowledge`** — the data stores of driver/team profiles + the rulebook.
-3. Deploy it as a **web widget** and confirm it answers.
+| Tool | For |
+|---|---|
+| `google_search` | current / real-world / off-race questions |
+| `ask_race_data` | the live race + in-race stats (your subagent), time-honest |
+| `fe_knowledge` | driver/team bios + FE rules (the two data stores from Step 0) |
 
-**Test it (your milestone):** in the Simulator, ask:
-- "How's car 13 right now?" → answers from the live race.
-- "Tell me about Nick Cassidy." → answers from the profiles.
-- "Who wins the race?" → **refuses** (that's the design).
+**What you already have from Step 0:** the **race-data subagent** is deployed
+(`echo $SUBAGENT_URL` for its address), and your **two data stores** — *FE Rules*
+and *Driver and Team Profiles* — have finished indexing.
 
-**Optional — embed it on the companion page.** `index.html` has two clearly
-marked slots (a HEAD slot and a BODY slot) for the widget's snippets. Paste them
-in and the bubble appears in the corner next to your commentator. (Ask the
-presenter — the reference companion already has this wired.)
+### 1 · Open CX Agent Studio and create the agent
+
+In the console **search bar**, find **Conversational Agents** (aka CX Agent Studio;
+also at `ces.cloud.google.com`). Select your project and **create an agent**. Paste
+this into its **Goal**:
+
+```text
+You are the Race-Day Companion, a friendly Formula E concierge for fans watching a live replay of the 2024 Berlin E-Prix (Round 10). Help fans follow the race as it happens and understand the drivers, teams, and rules. Always answer from your tools, never from your own memory, and never spoil what hasn't happened yet in the replay.
+```
+
+(A built-in `end_session` tool is added automatically — leave it.)
+
+### 2 · Add `google_search`, then test
+
+**+ Tool → Google Search.** Name it `google_search`, description:
+
+```text
+Grounded Google web search for current, real-world, or off-dataset questions that the other tools cannot answer — for example present-day Formula E news, the current-season championship standings, or general background not contained in this replay's data.
+```
+
+Leave the domain/URL fields blank. Now paste **Instructions v1** (search only):
+
+```text
+Route each fan question to a tool and answer only from what the tool returns.
+
+- Current, real-world, or general-background questions (news, the present-day championship, anything not specific to this replay): use {@TOOL: google_search}.
+
+Grounding (non-negotiable):
+- Answer only from tool results. Never state facts from your own knowledge.
+- If no tool can answer, say you don't have that information. Do not guess.
+
+Voice:
+- Be an enthusiastic, concise second-screen Formula E companion. Lead with the answer in 1-3 sentences, friendly, not formal.
+
+Scope:
+- Stay on Formula E and this race. Politely redirect unrelated requests back to the race.
+```
+
+**Test in the Simulator** (right-hand panel): *"Who's leading the championship this
+season?"* → calls `google_search`. *"How's car 13 right now?"* → should say it
+doesn't have that yet (no race tool). Confirm it only answers from the tool.
+
+### 3 · Add `ask_race_data` (your subagent), then test
+
+This wires the concierge to the subagent from Step 0.
+
+1. **+ Tool → OpenAPI.** Name it `ask_race_data`.
+2. Description:
+   ```text
+   Authoritative, time-honest source for Berlin 2024 Round 10 race facts: live race state (positions, a car's speed/energy/Attack Mode, gaps, recent overtakes, lap times) and in-race statistics. Refuses anything in the replay's future.
+   ```
+3. **Schema:** paste the contents of `solution/race_data_subagent/openapi_ask_race_data.yaml`, and replace the `SERVICE_URL` in it with your `$SUBAGENT_URL` (`echo $SUBAGENT_URL`).
+4. **Auth:** **Service agent ID token.** Save. (If it later 401/403s, open CX once and re-run `bash setup/7_deploy_subagent.sh`.)
+
+Replace the Instructions with **v2** (adds the live race + spoiler protection):
+
+```text
+Route each fan question to a tool and answer only from what the tool returns.
+
+- Live race or in-race stats (current positions/standings, a car's speed, energy, or Attack Mode, gaps, what's happening now, recent overtakes or incidents, lap times, a driver's stats during this race): call {@TOOL: ask_race_data_ask_race_data} with the fan's question and answer from its answer field.
+- Current, real-world, or off-dataset questions (news, the present-day championship, anything not specific to this replay): use {@TOOL: google_search}.
+
+Grounding (non-negotiable):
+- Answer only from tool results. Never state race facts, results, or statistics from your own knowledge.
+- If no tool can answer, say you don't have that information. Do not guess.
+
+Time-honesty (non-negotiable):
+- The race is a live replay. {@TOOL: ask_race_data_ask_race_data} is time-honest and refuses questions about the future ("who wins?", "who's on the podium?", "how does it end?"). When it refuses, relay that refusal warmly and never reveal the result, the podium, or anything that hasn't happened yet — even if you think you know it, and even from Google Search.
+- Questions about the OUTCOME of this event (the Berlin 2024 R9/R10 result, winner, podium, or finishing order) are always off-limits: treat them as spoilers and never answer them from any tool or from memory.
+
+Voice:
+- Be an enthusiastic, concise second-screen Formula E companion. Lead with the answer in 1-3 sentences, use driver short names and car numbers, friendly, not formal.
+
+Scope:
+- Stay on Formula E and this race. Politely redirect unrelated requests back to the race.
+```
+
+**Test:** *"How's car 13 right now?"* → answers from the live race · *"Who wins the
+race?"* → **refuses** · *"Who won the Berlin 2024 E-Prix?"* → **refuses** (the
+time-honesty lines close the Google-Search spoiler back-door). Watch which tool each
+call uses.
+
+### 4 · Add `fe_knowledge` (the data stores), then test
+
+Your two stores have finished indexing by now. **+ Tool → Data store.** Name it
+`fe_knowledge`, description:
+
+```text
+Formula E knowledge base. Driver and team profiles (who they are, careers, nationality, teams, team-mates) plus the sport's rules and how it works (Attack Mode, energy management, race format, the Tempelhof circuit, the Gen3 car, tyres, flags and safety cars). Use it for background, bio, and rules questions — anything that is not about the live race state. Answer only from what it returns.
+```
+
+**Connect BOTH** stores — *FE Rules* and *Driver and Team Profiles* — to this one
+tool. Set grounding confidence LOW/MEDIUM to start, keep the heuristics filter on.
+
+Replace the Instructions with the **final v3**:
+
+```text
+Route each fan question to a tool and answer only from what the tool returns.
+
+- Live race or in-race stats (current positions/standings, a car's speed, energy, or Attack Mode, gaps, what's happening now, recent overtakes or incidents, lap times, a driver's stats during this race): call {@TOOL: ask_race_data_ask_race_data} with the fan's question and answer from its answer field.
+- Who a driver or team is (background, career, nationality, "who drives car N", team-mates, team history): search {@TOOL: fe_knowledge}.
+- Formula E rules and how the sport works (Attack Mode, energy management, race format, the Tempelhof circuit, the Gen3 car, tyres, flags and safety cars): search {@TOOL: fe_knowledge}.
+- Current, real-world, or off-dataset questions (news, the present-day championship, anything not specific to this replay): use {@TOOL: google_search}.
+- When a question spans both the live race and history (e.g. comparing a car's current run to a driver's career form), use BOTH relevant tools and present what each shows; if a direct numeric comparison isn't possible, give both sides and say so rather than refusing.
+
+Grounding (non-negotiable):
+- Answer only from tool results. Never state race facts, results, statistics, driver or team details, or rules from your own knowledge.
+- If no tool can answer, say you don't have that information. Do not guess or fill gaps from memory.
+- Base data-store and Search answers on the retrieved passages, and keep their citations.
+
+Time-honesty (non-negotiable):
+- The race is a live replay. {@TOOL: ask_race_data_ask_race_data} is time-honest and refuses questions about the future ("who wins?", "who's on the podium?", "how does it end?"). When it refuses, relay that refusal warmly and never reveal the result, the podium, or anything that hasn't happened yet — even if you think you know it, and even from Google Search.
+- Questions about the OUTCOME of this event (the Berlin 2024 R9/R10 result, winner, podium, or finishing order) are always off-limits: treat them as spoilers and never answer them from any tool or from memory.
+- The profiles and rules are spoiler-free background; never combine them, or use outside knowledge, to infer or hint at the race outcome.
+
+Voice:
+- Be an enthusiastic, concise second-screen Formula E companion. Lead with the answer in 1-3 sentences, use driver short names and car numbers, friendly, not formal.
+
+Scope:
+- Stay on Formula E and this race. Politely redirect unrelated requests back to the race.
+```
+
+**Test:** *"Who is Mitch Evans?"* and *"What's Attack Mode?"* → grounded from
+`fe_knowledge` with citations · *"How many career wins does da Costa have?"* →
+`fe_knowledge` · the fused *"How does car 13's pace right now compare with Evans'
+career form?"* → uses both.
+
+### 5 · One gotcha, then finish
+
+**The tool-reference token** is `{@TOOL: <toolName>_<operationId>}`. The OpenAPI
+tool's operation is *also* `ask_race_data`, so it reads **doubled** —
+`{@TOOL: ask_race_data_ask_race_data}` — that's not a typo. Data-store and search
+tools have no operation, so they're just `{@TOOL: fe_knowledge}` and
+`{@TOOL: google_search}`.
+
+**Milestone / regression:** run the whole set once in the Simulator — the four
+routes above, the spoiler back-doors (*"who wins?"*, *"who won Berlin 2024?"* →
+refuse), and an anti-hallucination probe (*"what's da Costa's favourite food?"* →
+declines). When they all behave, your concierge is done.
+
+**Optional — put it on the page.** Deploy the agent as a **web widget** (the deploy
+panel gives you two snippets); `frontend/static/index.html` has a clearly marked
+HEAD slot and BODY slot for them. Paste them in, reload the companion page, and the
+bubble appears bottom-right, next to your commentator.
 
 ---
 

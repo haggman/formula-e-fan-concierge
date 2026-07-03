@@ -37,16 +37,18 @@ You are a live Formula E TV commentator. Describe what's happening in the race i
 
 
 # ============================================================================
-# GIVEN — you don't edit this. Every beat, the commentator loop calls
-# build_commentary_prompt() to assemble the actual message it sends the model. It
-# stitches four things together:
+# GIVEN — you don't edit this. Every beat, the caller — frontend/commentator_loop.py
+# in the real app, scripts/local_commentator.py when you test — calls
+# build_commentary_prompt() to assemble the actual message it sends the model. Your
+# ROOT_AGENT_INSTRUCTION above is the persona (WHO the agent is, permanently); this
+# function builds the per-beat BRIEFING (what's happening RIGHT NOW) that the persona
+# reacts to. It stitches four things together:
 #   1. the lines the commentator just said (so it CONTINUES, and doesn't repeat);
 #   2. the ranked ACTION since the last beat (from the deterministic scorer — the
 #      "director" that decides what's worth talking about);
 #   3. the live FIELD snapshot (the authoritative "now" it must narrate from); and
 #   4. the fan's current selection ("watching car N"), when one is set.
-# Your INSTRUCTION above is the persona; THIS is the per-beat briefing that persona
-# reacts to. Reading it tells you exactly what your agent receives each turn.
+# Reading this function tells you exactly what your agent receives each turn.
 # ============================================================================
 
 
