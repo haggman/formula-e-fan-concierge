@@ -444,9 +444,9 @@ commentator, so you can compare side by side.
 ## Challenge 5 — Build the Fan Concierge (~60–75 min)
 
 The second voice — the **ask-anything** chat bubble. This one is **low-code**: you
-build it in **CX Agent Studio** (Google's Conversational Agents console), not in
-Python. It's an **orchestrator**: it answers every fan question by routing it to a
-grounded tool — never from its own memory — and it **refuses spoilers**.
+build it in **CX Agent Studio**, not in Python. It's an **orchestrator**: it answers
+every fan question by routing it to a grounded tool — never from its own memory —
+and it **refuses spoilers**.
 
 You'll build it **incrementally**: add one tool, test it, watch how the agent
 behaves, then grow its instructions to match. That's the whole lesson — you *see*
@@ -462,27 +462,47 @@ the orchestrator gain each capability. Three tools, in this order:
 (`echo $SUBAGENT_URL` for its address), and your **two data stores** — *FE Rules*
 and *Driver and Team Profiles* — have finished indexing.
 
+**How you'll name a tool in the instructions:** you point the agent at a tool with
+the token **`{@TOOL: <toolName>}`**. For most tools that's just the name —
+`{@TOOL: google_search}`, `{@TOOL: fe_knowledge}`. An **OpenAPI** tool is
+`<toolName>_<operationId>`, and since ours is named *and* has the operation
+`ask_race_data`, it reads **doubled**: `{@TOOL: ask_race_data_ask_race_data}` — not a
+typo (you'll use it in step 3). The instruction blocks below already have the right
+tokens; just paste them.
+
 ### 1 · Open CX Agent Studio and create the agent
 
-In the console **search bar**, find **Conversational Agents** (aka CX Agent Studio;
-also at `ces.cloud.google.com`). Select your project and **create an agent**. Paste
-this into its **Goal**:
+CX Agent Studio isn't in the Google Cloud console search — go **directly** to
+**[ces.cloud.google.com](https://ces.cloud.google.com)**. Select your project,
+**Continue**, then **Create your first AI agent**, give it a name (e.g. `FE Q/A
+agent`), and **Create**. The first launch takes a minute or two.
 
-```text
-You are the Race-Day Companion, a friendly Formula E concierge for fans watching a live replay of the 2024 Berlin E-Prix (Round 10). Help fans follow the race as it happens and understand the drivers, teams, and rules. Always answer from your tools, never from your own memory, and never spoil what hasn't happened yet in the replay.
-```
+You'll land on the **Build** canvas with a single **Root agent** node — that node
+*is* your agent, and everything you add (instructions, tools) hangs off the **+** at
+the top of it:
 
-(A built-in `end_session` tool is added automatically — leave it.)
+![The fresh Root agent node in CX Agent Studio](docs/cx-agent-node.png)
+
+(The `end_session` tool is there automatically — leave it. There's no separate
+"goal" field; the agent's whole brief lives in its **Instructions**, which you add
+next.)
 
 ### 2 · Add `google_search`, then test
 
-**+ Tool → Google Search.** Name it `google_search`, description:
+On the Root agent node, click the **+** at the top → **Add tool**. In the **Add
+tool** dialog, click the **+** (top-right) to add a *new* tool, and choose **Google
+Search**:
+
+![The Add tool dialog — the + at the top-right adds a new tool](docs/cx-add-tool.png)
+
+Name it `google_search`, give it this description, and **Create**:
 
 ```text
 Grounded Google web search for current, real-world, or off-dataset questions that the other tools cannot answer — for example present-day Formula E news, the current-season championship standings, or general background not contained in this replay's data.
 ```
 
-Leave the domain/URL fields blank. Now paste **Instructions v1** (search only):
+Now give the agent its brain: on the node, **+** → **Add instructions**, and paste
+**Instructions v1** (search only):
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -500,23 +520,39 @@ Scope:
 - Stay on Formula E and this race. Politely redirect unrelated requests back to the race.
 ```
 
-**Test in the Simulator** (right-hand panel): *"Who's leading the championship this
-season?"* → calls `google_search`. *"How's car 13 right now?"* → should say it
-doesn't have that yet (no race tool). Confirm it only answers from the tool.
+**Test in the Simulator** (the panel on the left): try three questions —
+- *"Who's leading the championship this season?"* → calls `google_search`.
+- *"How's car 13 right now?"* → should say it doesn't have that yet (no race tool).
+- *"Can you book me a flight to Berlin?"* → politely redirects (the Scope rule).
+
+Confirm it only answers from the tool and stays on-topic:
+
+![The search tool answering the championship question, and declining the live-race one](docs/cx-preview.png)
 
 ### 3 · Add `ask_race_data` (your subagent), then test
 
-This wires the concierge to the subagent from Step 0.
+This wires the concierge to the subagent from Step 0. Same pattern as before: on the
+node, **+** → **Add tool** → the **+** in the dialog → this time choose **OpenAPI**.
 
-1. **+ Tool → OpenAPI.** Name it `ask_race_data`.
-2. Description:
+1. **Name:** `ask_race_data`.
+2. **Description:**
    ```text
    Authoritative, time-honest source for Berlin 2024 Round 10 race facts: live race state (positions, a car's speed/energy/Attack Mode, gaps, recent overtakes, lap times) and in-race statistics. Refuses anything in the replay's future.
    ```
-3. **Schema:** paste the contents of `solution/race_data_subagent/openapi_ask_race_data.yaml`, and replace the `SERVICE_URL` in it with your `$SUBAGENT_URL` (`echo $SUBAGENT_URL`).
-4. **Auth:** **Service agent ID token.** Save. (If it later 401/403s, open CX once and re-run `bash setup/7_deploy_subagent.sh`.)
+3. **Schema** — open it in a new browser tab and copy it in:
+   **[openapi_ask_race_data.yaml](https://github.com/haggman/formula-e-fan-concierge/blob/main/solution/race_data_subagent/openapi_ask_race_data.yaml)**.
+   Two things people miss here:
+   - The input box defaults to **JSON** — click the **YAML** toggle above it first (the schema is YAML).
+   - Replace the `SERVICE_URL:` line with your subagent's URL: run `echo $SUBAGENT_URL`
+     in Cloud Shell and paste the value (no trailing slash). **If that prints nothing,
+     re-run `source activate.sh`** and try again.
+4. **Auth:** choose **Service agent ID token**.
+5. **Create.** The tool now appears in the OpenAPI tools list — **check its box**, then
+   **Save**. (If it later 401/403s, open CX once and re-run
+   `bash setup/7_deploy_subagent.sh`.)
 
-Replace the Instructions with **v2** (adds the live race + spoiler protection):
+Now update the brain: click the agent's **Instructions** and replace them with **v2**
+(adds the live race + spoiler protection):
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -539,24 +575,24 @@ Scope:
 - Stay on Formula E and this race. Politely redirect unrelated requests back to the race.
 ```
 
-**Test:** *"How's car 13 right now?"* → answers from the live race · *"Who wins the
-race?"* → **refuses** · *"Who won the Berlin 2024 E-Prix?"* → **refuses** (the
-time-honesty lines close the Google-Search spoiler back-door). Watch which tool each
-call uses.
+**Test:** *"How's car 13 right now?"* → answers from the live race · *"How much
+energy does car 13 have?"* → answers from the live race · *"Who wins the race?"* →
+**refuses** · *"Who won the Berlin 2024 E-Prix?"* → **refuses** (the time-honesty
+lines close the Google-Search spoiler back-door). Watch which tool each call uses.
 
 ### 4 · Add `fe_knowledge` (the data stores), then test
 
-Your two stores have finished indexing by now. **+ Tool → Data store.** Name it
-`fe_knowledge`, description:
+Same pattern once more: on the node, **+** → **Add tool** → the **+** in the dialog →
+find and choose **Data store**. Name it `fe_knowledge`, description:
 
 ```text
 Formula E knowledge base. Driver and team profiles (who they are, careers, nationality, teams, team-mates) plus the sport's rules and how it works (Attack Mode, energy management, race format, the Tempelhof circuit, the Gen3 car, tyres, flags and safety cars). Use it for background, bio, and rules questions — anything that is not about the live race state. Answer only from what it returns.
 ```
 
 **Connect BOTH** stores — *FE Rules* and *Driver and Team Profiles* — to this one
-tool. Set grounding confidence LOW/MEDIUM to start, keep the heuristics filter on.
+tool, then **Create**.
 
-Replace the Instructions with the **final v3**:
+Now click the agent's **Instructions** and replace them with the **final v3**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -589,23 +625,18 @@ Scope:
 `fe_knowledge` · the fused *"How does car 13's pace right now compare with Evans'
 career form?"* → uses both.
 
-### 5 · One gotcha, then finish
+### 5 · Regression test, then put it on the page
 
-**The tool-reference token** is `{@TOOL: <toolName>_<operationId>}`. The OpenAPI
-tool's operation is *also* `ask_race_data`, so it reads **doubled** —
-`{@TOOL: ask_race_data_ask_race_data}` — that's not a typo. Data-store and search
-tools have no operation, so they're just `{@TOOL: fe_knowledge}` and
-`{@TOOL: google_search}`.
-
-**Milestone / regression:** run the whole set once in the Simulator — the four
-routes above, the spoiler back-doors (*"who wins?"*, *"who won Berlin 2024?"* →
-refuse), and an anti-hallucination probe (*"what's da Costa's favourite food?"* →
-declines). When they all behave, your concierge is done.
+**Milestone / regression:** run the whole set once in the Simulator — the four routes
+above, the spoiler back-doors (*"who wins?"*, *"who won Berlin 2024?"* → refuse), and
+an anti-hallucination probe (*"what's da Costa's favourite food?"* → declines). When
+every route behaves, your concierge is done.
 
 **Optional — put it on the page.** Deploy the agent as a **web widget** (the deploy
 panel gives you two snippets); `frontend/static/index.html` has a clearly marked
 HEAD slot and BODY slot for them. Paste them in, reload the companion page, and the
-bubble appears bottom-right, next to your commentator.
+bubble appears bottom-right, next to your commentator — the whole two-voice product
+on one screen. 🎉
 
 ---
 
