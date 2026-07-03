@@ -56,7 +56,7 @@
   .gapbox.sel { background: var(--accent); border-color: var(--accent); color: #000; z-index: 2; }
   #gapdiv { position: absolute; top: -3px; width: 1px; height: 32px; background: var(--dim); opacity: .45; display: none; }
   #gaplbl { position: absolute; top: 7px; font-size: 9px; color: var(--dim); letter-spacing: 1px;
-            white-space: nowrap; transform: translateX(5px); display: none; }
+            white-space: nowrap; transform: translateX(calc(-100% - 6px)); display: none; }
   /* stroke-width is in METRES (the viewBox is metres) — Formula E tracks are ~12 m wide.
      Two stacked paths: a lighter kerb/border under a darker tarmac surface. */
   #track-edge { fill: none; stroke: #6e7681; stroke-width: 16; stroke-linejoin: round; stroke-linecap: round; }
@@ -145,20 +145,23 @@
   #simbar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
   #sim-msg { margin-left: auto; }
 
-  /* CX concierge chat widget — pinned bottom-right. Do NOT set width/height: the
-     chat-messenger-chat-bubble expands into a chat panel, and a fixed 64x64 box
-     CLIPS that panel — the bubble shows, but the opened chat renders behind it and
-     clicks do nothing. Let the component size itself; just pin the corner + raise it. */
-  chat-messenger { position: fixed; bottom: 16px; right: 16px; z-index: 2147483000; }
+  /* CX concierge chat widget — pinned bottom-right corner bubble. These are the
+     known-good values from the MLB lab; the bubble form (chat-messenger-chat-bubble,
+     in the BODY slot) opens into a full panel with them. */
+  chat-messenger { position: fixed; bottom: 16px; right: 16px; width: 64px; height: 64px; z-index: 999; }
 </style>
 <!-- ===================================================================== -->
-<!-- CX CONCIERGE — PASTE YOUR AGENT STUDIO **HEAD** SNIPPET BELOW HERE.    -->
-<!-- (Challenge 5, Step 6.) From your Create-channel screen, paste the      -->
-<!-- "<head>" block here: the chat-messenger SDK <script> loader and its    -->
-<!-- two stylesheet <link>s. Your matching BODY snippet goes at the BODY    -->
-<!-- slot near the end of the page. Leave this empty until you get there.   -->
+<!-- CX CONCIERGE — HEAD SNIPPET (Challenge 5, Step 6).                     -->
+<!-- The chat-messenger SDK loader + stylesheets. This part is the same for -->
+<!-- every deployment, so it's wired in for you — just look it over. The    -->
+<!-- BODY snippet, near the end of the page, is the one you personalize     -->
+<!-- with YOUR Deployment ID.                                              -->
 <!-- ===================================================================== -->
-
+<script defer
+  src="https://www.gstatic.com/chat-messenger/sdk/prod/v1.16/chat-messenger.js">
+</script>
+<link rel="stylesheet" href="https://www.gstatic.com/chat-messenger/sdk/prod/v1.16/themes/chat-messenger-default.css">
+<link rel="stylesheet" href="https://www.gstatic.com/chat-messenger/sdk/prod/v1.16/themes/chat-messenger-layout.css">
 </head>
 <body>
 <header>
@@ -211,16 +214,33 @@
 </div>
 
 <!-- ===================================================================== -->
-<!-- CX CONCIERGE — PASTE YOUR AGENT STUDIO **BODY** SNIPPET BELOW HERE.    -->
-<!-- (Challenge 5, Step 6.) From your Create-channel screen, paste the      -->
-<!-- "before the closing </body>" block here: the <script> that registers   -->
-<!-- YOUR deploymentName, plus the <chat-messenger> element.                -->
-<!--                                                                        -->
-<!-- Tip: this page is styled for a corner help-bubble (see the             -->
-<!-- `chat-messenger { position: fixed ... }` CSS up in <head>), so keep a  -->
-<!-- <chat-messenger-chat-bubble> inside your <chat-messenger>. Leave this   -->
-<!-- empty until Step 6.                                                    -->
+<!-- CX CONCIERGE — BODY SNIPPET (Challenge 5, Step 6).                     -->
+<!-- The widget is wired for you in the corner-bubble form. To make it      -->
+<!-- YOURS, replace REPLACE_WITH_YOUR_DEPLOYMENT_ID below with the          -->
+<!-- Deployment ID from your Create-channel screen — that one line is all   -->
+<!-- that changes. (It must be a deployment in THIS project; a deployment   -->
+<!-- ID from another project won't open.)                                  -->
 <!-- ===================================================================== -->
+<script>
+    window.addEventListener("chat-messenger-loaded", () => {
+      chatSdk.registerContext(
+        chatSdk.prebuilts.ces.createContext({
+          deploymentName: "REPLACE_WITH_YOUR_DEPLOYMENT_ID",  // <-- Step 6: paste your Deployment ID here
+          tokenBroker: {
+            enableTokenBroker: true,
+            enableRecaptcha: false
+          }
+        }),
+      );
+    });
+</script>
+<chat-messenger url-allowlist="*" color-scheme="dark">
+  <chat-messenger-chat-bubble
+    chat-title="Concierge Chat"
+    chat-title-icon="https://gstatic.com/dialogflow-console/common/assets/ccai-favicons/conversational_agents.png"
+    enable-file-upload
+  ></chat-messenger-chat-bubble>
+</chat-messenger>
 
 <script>
 const $ = id => document.getElementById(id);

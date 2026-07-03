@@ -674,21 +674,20 @@ click **Click to create a version** to make a version. Then set:
 
 ![The Channel created screen — Deployment ID and the head/body snippets](docs/cx-embed.png)
 
-**2 · Wire it into the page.** Open `frontend/static/index.html` in the Cloud Shell
-Editor. There are two empty comment slots waiting for your snippets:
+**2 · Point the page at your concierge.** The companion page already has the widget
+wired in for you — the head SDK loader, the corner-bubble markup, and the styling.
+The one thing it's missing is *your* deployment. Open `frontend/static/index.html`
+in the Cloud Shell Editor, **search for `REPLACE_WITH_YOUR_DEPLOYMENT_ID`** (in the
+BODY slot, near line 215), and replace it with the **Deployment ID** from your
+Create-channel screen. That single line is the only change. **Save.**
 
-- The **HEAD** slot is at the **very end of the `<head>` section** (just above
-  `</head>`, around line 150): find `PASTE YOUR AGENT STUDIO **HEAD** SNIPPET` and
-  paste your **head** snippet there (the SDK `<script>` loader + the two stylesheet
-  `<link>`s).
-- The **BODY** slot is **near line 210** — it's easy to scroll past, so use your
-  editor's search: find `PASTE YOUR AGENT STUDIO **BODY** SNIPPET` and paste your
-  **body** snippet there (the `registerContext` script carrying *your*
-  `deploymentName`, plus the `<chat-messenger>` element).
+(The head snippet a few lines above is already filled in — worth a look to see what
+loads the SDK, but you don't touch it. Everything is identical for every deployment
+*except* the ID.)
 
-**Save.** The page is styled for a **corner bubble**, so if your body snippet shows
-the chat inline instead, keep a `<chat-messenger-chat-bubble>` inside your
-`<chat-messenger>` element.
+> ⚠️ **It must be your own project's deployment.** A Deployment ID from a *different*
+> project won't open — the bubble appears, but clicking it does nothing (there's no
+> reachable session). This is the single most common reason the widget "doesn't work."
 
 **3 · See it.** Re-run `bash demo.sh`, open Web Preview on 8080, and the chat bubble
 bottom-right is now backed by *your* concierge, sitting next to *your* commentator. 🎉
