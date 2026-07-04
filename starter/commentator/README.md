@@ -51,4 +51,4 @@ Selection: send a car number to the loop (the UI does this over the websocket);
 in the harness use `--select <car>` to simulate the fan clicking a car and watch
 the commentary narrow.
 
-Reference solution: `solution/commentator/`. Spec: `spec/frame_tools_scorer_reaim.md`.
+Reference solution: `solution/commentator/`.

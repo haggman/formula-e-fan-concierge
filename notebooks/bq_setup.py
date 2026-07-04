@@ -1,5 +1,5 @@
 """
-Formula E Race Engineer — BigQuery Setup
+Formula E Race-Day Companion — BigQuery Setup
 =========================================
 Loads cleaned Berlin 2024 R10 Parquet files from gs://class-demo into BigQuery
 dataset fe_race10 (us-central1, matching bucket region).
@@ -55,7 +55,7 @@ print(f"  ✓ Can read gs://{BUCKET}/  (sample: {sample.name})")
 print(f"\nEnsuring dataset {PROJECT_ID}.{DATASET} exists in {REGION}...")
 ds = bigquery.Dataset(f"{PROJECT_ID}.{DATASET}")
 ds.location = REGION
-ds.description = "Formula E Berlin 2024 R10 — race engineer agent reference data"
+ds.description = "Formula E Berlin 2024 R10 — commentator agent reference data"
 bq.create_dataset(ds, exists_ok=True)
 print(f"  ✓ Dataset ready: {PROJECT_ID}.{DATASET}")
 
@@ -358,5 +358,5 @@ print(f"  Tables: {ok_count} loaded, {fail_count} failed")
 print(f"  Total rows: {total_rows:,}")
 print(f"  Total size: {total_mb:.2f} MB")
 print()
-print("  Next: chunk 3 — MCP Toolbox setup")
+print("  Next: deploy the MCP Toolbox")
 print("=" * 60)

@@ -8,7 +8,7 @@ ships COMPLETE (given infrastructure): every section should print ✓ as-is, and
 validate the reference instead:
     AGENT_PACKAGE=solution.commentator python scripts/test_frame_tools.py --live
 
-RE-AIM from Ch2: the engineer's get_current_state (one car, #13) is gone. The
+The
 commentator surface is field-wide — get_field_state returns the WHOLE field and,
 given a selected car, a focus block (that car + nearest ahead/behind + position
 gaps). This validator asserts the field shape and the focus block.

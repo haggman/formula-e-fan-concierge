@@ -1,6 +1,6 @@
 """Race-data subagent (ADK) — STARTER.
 
-Build `root_agent`: the now_tools (Firestore "now") + the Ch2 BigQuery Toolbox
+Build `root_agent`: the now_tools (Firestore "now") + the BigQuery Toolbox
 (ToolboxToolset), with the time-honest prompt. The agent owns both worlds and is
 served to CX by app.py (given) as POST /ask_race_data.
 

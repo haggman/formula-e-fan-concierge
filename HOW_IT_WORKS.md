@@ -2,7 +2,7 @@
 
 Read this before you start building. It answers the questions the codebase
 assumes you've already asked: what's replaying, what you build versus what's
-given, why the commentator never shuts up, and how a fan's question gets a
+given, why the commentator never goes quiet, and how a fan's question gets a
 grounded answer. Python knowledge assumed; nothing else.
 
 ## The system in one paragraph
@@ -138,7 +138,7 @@ the scorer and tells the model to lead with it. Click away → back to the whole
 field. The commentator "follows what you're watching."
 
 **Honesty:** it narrates only from the snapshot the loop pins for it. It speaks
-in *positions and order* — never a gap in seconds, because we have GPS positions,
+in *positions and order* — never a gap in seconds, because the data is GPS positions,
 not time-gap telemetry.
 
 ## The journey of a fan's question
@@ -155,7 +155,7 @@ from its own memory:
 
 And it's **time-honest**: ask "who wins?" and it refuses — the subagent only
 sees up to the replay's current moment, and the persona closes the Google-Search
-spoiler back-door too. That refusal is the design, not a limitation.
+spoiler back door too. That refusal is the design, not a limitation.
 
 Meanwhile the commentator keeps pushing its feed, and every panel — the map
 dots, the gap strip, the running order — rides the same 1 Hz state broadcast
@@ -169,7 +169,7 @@ over the websocket. Two voices, one race, one screen.
 |---|---|---|
 | Commentator | `starter/commentator/prompts.py` | **the main lesson** — author the broadcast persona (third-person, front-of-field, selection-aware, honest) |
 | Commentator | `starter/commentator/agent.py` | one short wiring step — build `root_agent` from your persona + the given tools |
-| Concierge | CX Agent Studio (in the console) | build the agent, wire its 3 tools, ground it, embed the widget — walkthrough in `solution/cx_concierge/BUILD_CONCIERGE.md` |
+| Concierge | CX Agent Studio (in the console) | build the agent, wire its 3 tools, ground it, embed the widget — walkthrough in Challenge 5 of the Student Guide |
 
 **READ THESE — given, but worth your time:**
 

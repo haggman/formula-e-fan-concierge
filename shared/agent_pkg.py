@@ -8,9 +8,7 @@ live spine (the commentator), that is:
 
 Both packages mirror the same file layout (agent, prompts, config, snapshot,
 tools.frame_tools), so every consumer resolves modules through agent_module()
-below and works unchanged whichever package is active. (Re-aimed from Ch2, whose
-seam pointed at race_engineer and whose frame tools lived in the package; the
-commentator shares the vendored shared.state_client.)
+below and works unchanged whichever package is active.
 
 WHY THIS LIVES IN shared/: every consumer needs it — the frontend (commentator
 loop, state poller, agent client) AND the dev scripts (local_commentator,

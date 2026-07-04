@@ -1,13 +1,11 @@
-"""Commentator agent (ADK) — pure wiring. [SKELETON]
+"""Commentator agent (ADK) — pure wiring.
 
-Re-aim of Ch2's race_engineer/agent.py. Differences:
   - NO ToolboxToolset: the commentator narrates the live field, it does not
     query BigQuery history. (Stats questions belong to the CX concierge and
     its race-data subagent.)
   - Tools are the FIELD-WIDE frame tools (see tools/frame_tools.py), which take
     an optional `selected_car` so commentary can narrow focus.
 
-Implementation deferred to the build conversation; this file fixes the shape.
 `adk web` discovers this module via solution/commentator/__init__.py.
 
 Required env (exported by `source activate.sh`):
@@ -35,8 +33,8 @@ from solution.commentator.tools.frame_tools import (
 
 MODEL = os.environ.get("FE_MODEL", "gemini-3.5-flash")
 
-# Retry/backoff config — kept from Ch2 (the trigger loop owns higher-level
-# retry semantics; fail fast per LLM step).
+# Retry/backoff config (the loop owns higher-level retry semantics; fail fast
+# per LLM step).
 shared_config = types.GenerateContentConfig(
     http_options=types.HttpOptions(
         api_version="v1",

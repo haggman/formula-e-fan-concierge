@@ -27,7 +27,7 @@ In the **SIM** bar along the bottom of the page:
 1. Click **RESTART** — rewinds to the green flag *and* starts it playing (restart
    also clears any pause from yesterday).
 2. Set **2×** in the speed dropdown (good pace for commentary).
-3. Optional: tick **LOOP** so it auto-restarts at the chequered flag.
+3. Optional: tick **LOOP** so it auto-restarts at the checkered flag.
 
 Click **🔊 LIVE AUDIO** (top right) to hear the commentary spoken. The feed should
 start within a few seconds. Click any car to **follow** it; **× field-wide** (or

@@ -3,11 +3,9 @@
 agent.py stays pure wiring (model, config, tools); this module owns what the
 agent is told and how it's described.
 
-RE-AIM of Ch2's first-person race-engineer prompts into a third-person CONTINUOUS
-BROADCAST commentator. The key shifts:
+A third-person CONTINUOUS BROADCAST commentator. The key traits:
   - Voice: a live TV/radio commentator calling the race in a flowing, near-continuous
-    stream — not a pit-wall engineer talking to one driver, and not terse one-line
-    bulletins. Each turn CONTINUES the call from the last.
+    stream — not one-line bulletins. Each turn CONTINUES the call from the last.
   - POV: third person ("car 5 is through on car 6"), never "we" / "you".
   - Continuity / memory: each turn is shown the last few lines it said and builds on
     them without repeating — so the broadcast flows.

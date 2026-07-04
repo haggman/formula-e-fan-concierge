@@ -2,8 +2,7 @@
 
 These read the live race state from Firestore (populated by the State Writer
 from Pub/Sub frames). The commentator narrates the WHOLE field, so the surface
-is field-wide — unlike Ch2's race engineer, which framed everything around
-"our car #13."
+is field-wide: no single car is special at the data layer.
 
 Tools:
   - get_field_state(selected_car=None) — every running car, position-sorted; plus
@@ -15,11 +14,11 @@ Tools:
 
 All tools return Pydantic models that ADK serializes for Gemini.
 
-RE-AIM (see spec/frame_tools_scorer_reaim.md): Ch2's get_current_state returned
+No car is special at the data layer — get_current_state returned
 ONE car's situation (car #13) and had OUR_CAR_NUMBER / _require_our_car baked in.
 Those are GONE — no car is special at the data layer. "Special" is a runtime
 `selected_car` argument that adds a focus block. get_recent_events,
-get_events_in_range, and get_field_am_status were already field-wide in Ch2 and
+get_events_in_range, and get_field_am_status are field-wide too and
 are ported unchanged.
 
 event_types parameters: Gemini passes function args as JSON, so enum-typed
@@ -31,7 +30,7 @@ the current moment in the ORIGINAL 2024 race's wall clock. The commentator does
 not query BigQuery, but the field is kept for repo consistency (the race-data
 subagent's now_tools rely on the identical clock).
 
-Source: shared.state_client (vendored Firestore reader), shared.models.
+Source: shared.state_client (the Firestore reader) and shared.models.
 """
 from __future__ import annotations
 

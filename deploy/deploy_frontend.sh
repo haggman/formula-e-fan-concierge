@@ -48,10 +48,9 @@ DEPLOY_AGENT_PACKAGE="${DEPLOY_AGENT_PACKAGE:-solution.commentator}"
 
 # --- The simulator (for the SIM control bar proxy) ---
 # REQUIRED: an empty SIM_URL gets baked into the service env and every
-# SIM-bar call 503s ("SIM_URL not configured") — and in engine mode the
-# frontend's loud local-mode startup guard never trips, so the broken wall
-# comes up looking healthy. Discovery retries absorb transient gcloud
-# failures (the Finding #11 mechanism); still empty after that means the
+# SIM-bar call 503s ("SIM_URL not configured"). Discovery retries absorb transient
+# gcloud
+# failures (the retry mechanism); still empty after that means the
 # simulator genuinely isn't deployed, which is a hard stop, not a WARN.
 if [[ -z "${SIM_URL:-}" ]]; then
     for attempt in 1 2 3 4 5 6; do
@@ -63,7 +62,7 @@ if [[ -z "${SIM_URL:-}" ]]; then
 fi
 if [[ -z "$SIM_URL" ]]; then
     echo "ERROR: fe-simulator not found in ${REGION} — deploying without it ships a" >&2
-    echo "       pit wall whose SIM bar 503s on everything. Run setup/all.sh (or" >&2
+    echo "       page whose SIM bar 503s on everything. Run setup/all.sh (or" >&2
     echo "       setup/6_deploy_simulator.sh) first, then rerun this script." >&2
     exit 1
 fi
@@ -105,7 +104,7 @@ done
 echo ">>> Ensuring service account exists..."
 if ! gcloud iam service-accounts describe "$SA_EMAIL" --project="$PROJECT_ID" >/dev/null 2>&1; then
     gcloud iam service-accounts create "$SA_NAME" \
-        --display-name="Formula E Pit-Wall Frontend" \
+        --display-name="Formula E Companion Frontend" \
         --project="$PROJECT_ID"
     echo "    created SA $SA_EMAIL"
 else
@@ -147,7 +146,7 @@ if ! gcloud artifacts repositories describe "$REPO_NAME" \
     gcloud artifacts repositories create "$REPO_NAME" \
         --location="$REGION" \
         --repository-format=docker \
-        --description="Formula E race engineer services" \
+        --description="Formula E services" \
         --project="$PROJECT_ID"
     echo "    created Artifact Registry repo $REPO_NAME"
 else
@@ -211,7 +210,7 @@ fi
 echo ""
 echo "=================================================================="
 echo "Deployed!"
-echo "Pit wall: $URL"
+echo "Companion page: $URL"
 echo "=================================================================="
 echo ""
 echo "Notes:"

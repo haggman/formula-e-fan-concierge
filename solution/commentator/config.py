@@ -1,8 +1,8 @@
 """Commentator configuration — race scope, AM constants, the time bridge.
 
-Re-aimed from Ch2's race_engineer/config.py: the "our car #13" identity is GONE.
-The commentator is a field-wide broadcaster; the only per-fan notion is the
-*selected car*, which arrives at runtime via the websocket (not a constant here).
+The commentator is a field-wide broadcaster; there's no "our car." The only
+per-fan notion is the *selected car*, which arrives at runtime via the websocket
+(not a constant here).
 """
 
 # Race scope
@@ -19,9 +19,9 @@ AM_SCENARIOS = {
 # ----------------------------------------------------------------------------
 # Time bridging: race time ↔ the 2024 race's wall clock
 # ----------------------------------------------------------------------------
-# Kept verbatim from Ch2. The commentator doesn't query BigQuery, but the
-# bridge is the canonical clock for the whole repo and the race-data subagent
-# depends on the identical constant — keep them in sync.
+# The commentator doesn't query BigQuery, but the bridge is the canonical clock
+# for the whole repo and the race-data subagent depends on the identical
+# constant — keep them in sync.
 #
 # Green flag: 2024-05-12T13:04:05.726Z. Exact integer, no float arithmetic.
 RACE_START_EPOCH_NS = 1_715_519_045_726_000_000

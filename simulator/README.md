@@ -1,8 +1,8 @@
 > **Note:** this simulator now lives here, inside the race-engineer monorepo, as a first-class service. It was formerly the standalone repo `haggman/formula-e-simulator`, which is archived.
 
-# Formula E Race Engineer Simulator
+# Formula E Race-Day Companion Simulator
 
-Cloud Run service that replays Berlin 2024 R10 race telemetry at race pace, publishing a unified 1 Hz stream to Pub/Sub. Each participant's GCP project gets its own simulator instance, feeding the agent they build in Challenge 2 of the Google Cloud + Formula E hackathon.
+Cloud Run service that replays Berlin 2024 R10 race telemetry at race pace, publishing a unified 1 Hz stream to Pub/Sub. Each participant's GCP project gets its own simulator instance, feeding the agent they build in the Google Cloud + Formula E hackathon.
 
 ## What it does
 

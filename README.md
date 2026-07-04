@@ -28,7 +28,7 @@
 ## What you're building
 
 A little more of the setting: a Formula E race is short and frantic — around 45
-minutes, no refuelling, with a signature twist called **Attack Mode** where a
+minutes, no refueling, with a signature twist called **Attack Mode** where a
 driver leaves the racing line to grab a temporary power boost. Positions change
 constantly and the story is always moving. That's exactly what makes it fun to
 narrate, and what makes a fan want a companion screen while they watch.
@@ -71,8 +71,6 @@ frontend/         The given fan UI (map, gap strip, commentary feed, CX widget) 
 scripts/          Local test / smoke / probe utilities (run them, don't edit them).
 notebooks/        One-time data prep (track outline, BigQuery load).
 docs/             architecture.svg — the single source-of-truth diagram (embedded above).
-spec/             Architecture + conversion specs (source of truth for the build).
-spike/            Integration spikes / throwaway experiments.
 
 starter/          What attendees build INTO (blanks + TODOs):
   commentator/         ADK broadcaster — prompts.py + agent.py   ← the main lesson

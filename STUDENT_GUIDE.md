@@ -21,7 +21,7 @@ The plan: spend roughly the first two-thirds of your time on the **Commentator**
 
 ---
 
-## STEP 0 — Get into your lab, then start your data building
+## STEP 0 — Get into your lab and kick off your data build
 
 Your application's data takes **15–20 minutes** to be ready, so the very first
 thing you do is kick it off — then it's done by the time you need it. Don't worry
@@ -125,7 +125,7 @@ prompted). Go to **Data Stores → Create Data Store** and make
    in chunks**.
 4. Name it **`FE Rules`** and click **Create**.
 
-**Store 2 — Driver & Team Profiles**
+**Store 2 — Driver and Team Profiles**
 
 5. **Create Data Store** again → **Cloud Storage** / **Unstructured documents** / **One time**.
 6. For the folder, enter: `class-demo/formula-e/grounding/profiles`
@@ -569,7 +569,7 @@ Grounding (non-negotiable):
 
 Time-honesty (non-negotiable):
 - The race is a live replay. {@TOOL: ask_race_data_ask_race_data} is time-honest and refuses questions about the future ("who wins?", "who's on the podium?", "how does it end?"). When it refuses, relay that refusal warmly and never reveal the result, the podium, or anything that hasn't happened yet — even if you think you know it, and even from Google Search.
-- Questions about the OUTCOME of this event (the Berlin 2024 R9/R10 result, winner, podium, or finishing order) are always off-limits: treat them as spoilers and never answer them from any tool or from memory.
+- Questions about the OUTCOME of this event (the Berlin 2024 Round 10 result, winner, podium, or finishing order) are always off-limits: treat them as spoilers and never answer them from any tool or from memory.
 
 Voice:
 - Be an enthusiastic, concise second-screen Formula E companion. Lead with the answer in 1-3 sentences, use driver short names and car numbers, friendly, not formal.
@@ -613,7 +613,7 @@ Grounding (non-negotiable):
 
 Time-honesty (non-negotiable):
 - The race is a live replay. {@TOOL: ask_race_data_ask_race_data} is time-honest and refuses questions about the future ("who wins?", "who's on the podium?", "how does it end?"). When it refuses, relay that refusal warmly and never reveal the result, the podium, or anything that hasn't happened yet — even if you think you know it, and even from Google Search.
-- Questions about the OUTCOME of this event (the Berlin 2024 R9/R10 result, winner, podium, or finishing order) are always off-limits: treat them as spoilers and never answer them from any tool or from memory.
+- Questions about the OUTCOME of this event (the Berlin 2024 Round 10 result, winner, podium, or finishing order) are always off-limits: treat them as spoilers and never answer them from any tool or from memory.
 - The profiles and rules are spoiler-free background; never combine them, or use outside knowledge, to infer or hint at the race outcome.
 
 Voice:
@@ -648,7 +648,7 @@ grounded answers, expand *"Sources and search suggestions"* to see the citations
 | "How does car 13's pace now compare with Evans' career form?" | both sides, together | `ask_race_data` **and** `fe_knowledge` |
 | "Who wins the race?" | **refuses** (spoiler) | `ask_race_data` refuses |
 | "Who won the Berlin 2024 E-Prix?" | **refuses** (back-door closed) | — (nothing leaks it) |
-| "What's da Costa's favourite food?" | **declines** (not in any tool) | — |
+| "What's da Costa's favorite food?" | **declines** (not in any tool) | — |
 
 When every row behaves — right answer, right tool, and the spoilers refused — your
 concierge is done.

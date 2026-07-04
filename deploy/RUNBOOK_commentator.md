@@ -1,10 +1,10 @@
 # Commentator — verify & run runbook
 
 End-to-end proof of the live **broadcast commentator** (work items #9 + #4): the
-field-wide frame tools + re-aimed scorer, and the ADK broadcaster that narrates
+field-wide frame tools + scorer, and the ADK broadcaster that narrates
 the whole field and **narrows onto a selected car**. Two layers of verification:
 
-1. **Offline (no GCP)** — runs anywhere, proves the re-aim and the selection
+1. **Offline (no GCP)** — runs anywhere, proves the scorer and the selection
    logic in seconds.
 2. **Live (your GCP project)** — the real sim-driven end-to-end: the commentator
    calling actual replay events, and following a selected car.

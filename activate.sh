@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Activate the formula-e-race-engineer dev environment.
+# Activate the formula-e-fan-concierge dev environment.
 #
 # Usage (must use 'source', not bash):
 #     source activate.sh
@@ -96,12 +96,6 @@ if [[ -z "${SUBAGENT_URL:-}" ]]; then
 fi
 export SUBAGENT_URL
 
-# --- Agent mode (chunk 13) ---
-# local  = InMemoryRunner in-process (the dev path, default)
-# engine = the deployed Agent Engine (set AGENT_MODE=engine before sourcing,
-#          or per-run: AGENT_MODE=engine uvicorn frontend.main:app ...)
-export AGENT_MODE="${AGENT_MODE:-local}"
-
 # --- Agent package (the starter/solution seam) ---
 # Which package the frontend and dev scripts load the live commentator from:
 #   starter.commentator  = the student build (DEFAULT — you work here)
@@ -109,12 +103,6 @@ export AGENT_MODE="${AGENT_MODE:-local}"
 # Instructors / demoing the reference:
 #   export AGENT_PACKAGE=solution.commentator   (before sourcing, or per-run)
 export AGENT_PACKAGE="${AGENT_PACKAGE:-starter.commentator}"
-
-# Engine resource name — auto-loaded from the deploy script's record.
-ENGINE_RESOURCE_FILE="${REPO_ROOT}/deploy/.engine_resource"
-if [[ -z "${AGENT_ENGINE_RESOURCE:-}" && -f "$ENGINE_RESOURCE_FILE" ]]; then
-    export AGENT_ENGINE_RESOURCE="$(tr -d '[:space:]' < "$ENGINE_RESOURCE_FILE")"
-fi
 
 # --- Status ---
 echo ""
@@ -125,15 +113,9 @@ echo "  Project:    $PROJECT_ID"
 echo "  Region:     $REGION"
 echo "  Venv:       $VENV_DIR"
 echo "  Python:     $(python3 --version)"
-echo "  Agent mode: $AGENT_MODE"
 echo "  Agent pkg:  $AGENT_PACKAGE"
 echo "  Toolbox:    ${TOOLBOX_URL:-(none — run setup/all.sh)}"
 echo "  Subagent:   ${SUBAGENT_URL:-(none — run setup/7_deploy_subagent.sh)}"
-if [[ -n "${AGENT_ENGINE_RESOURCE:-}" ]]; then
-    echo "  Engine:     $AGENT_ENGINE_RESOURCE"
-else
-    echo "  Engine:     (none — deploy/deploy_agent_engine.sh records one)"
-fi
 echo "=================================================================="
 echo ""
 echo "To deactivate: 'deactivate'"

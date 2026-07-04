@@ -2,7 +2,7 @@
 
 Import agent.py only when google-adk is present, so the frontend container
 (which ships this package for prompts/config/frame_tools but without ADK) can
-import the package without crashing. Mirrors the Ch2 guard.
+import the package without crashing.
 """
 import importlib.util
 

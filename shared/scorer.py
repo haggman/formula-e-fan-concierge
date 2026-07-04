@@ -5,11 +5,9 @@ same output, always. The caller (the commentator loop / the local harness)
 owns polling, debounce, and lap-change scheduling. Code decides *when* to
 speak; the LLM decides *what* to say.
 
-RE-AIMED FROM CH2 (see spec/frame_tools_scorer_reaim.md): Ch2's race engineer
-scored from car #13's first-person "our car" POV (SCORE_WE_*, SCORE_OUR_AM_*,
-RC_INVOLVES_US). The commentator is a third-person FIELD broadcaster, so the
-weights are now event-significance constants that apply to ANY car, plus a
-boost when the event involves the fan's SELECTED car. With no selection the
+The commentator is a third-person FIELD broadcaster, so the weights are
+event-significance constants that apply to ANY car, plus a boost when the event
+involves the fan's SELECTED car. With no selection the
 scorer ranks pure field significance (lead battles, big swings, AM clusters,
 race control); with a selection, the same events near that car bubble to the
 top — commentary "follows what you're watching" without going blind to the
@@ -53,7 +51,7 @@ PODIUM_MAX = 3                  # "near the lead" cutoff
 # its own must-say path below (safety car / red / chequered).
 SELECTED_CAR_MUST_SAY_MIN = 80
 
-# Race control severity by category prefix (first match wins). KEPT from Ch2.
+# Race control severity by category prefix (first match wins).
 RC_SEVERITY = [
     ("flag.chequered", 95),
     ("safety_car", 95),
@@ -314,7 +312,7 @@ def _near_lead(state: RaceState, *car_numbers: Optional[int]) -> bool:
 def _is_neighbor(state: RaceState, car_a: Optional[int], car_b: Optional[int]) -> bool:
     """True if car_a and car_b are running directly next to each other right now.
 
-    Symmetric (unlike Ch2's us-anchored version): any two cars.
+    Symmetric: works for any two cars.
     """
     if car_a is None or car_b is None or car_a == car_b:
         return False

@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
     publisher.stop()
 
 
-app = FastAPI(title="Formula E Race Engineer Simulator", lifespan=lifespan)
+app = FastAPI(title="Formula E Race-Day Companion Simulator", lifespan=lifespan)
 
 
 # --- Request bodies ---

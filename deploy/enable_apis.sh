@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enable every API the race engineer stack needs. Idempotent — run any time.
+# Enable every API the commentator stack needs. Idempotent — run any time.
 # This is lab step zero: everything else assumes these are on.
 set -euo pipefail
 

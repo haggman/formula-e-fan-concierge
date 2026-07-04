@@ -77,7 +77,7 @@ fi
 echo ">>> Granting roles..."
 # Pub/Sub publisher. New SAs can take tens of seconds to propagate into
 # IAM on a fresh project — retry instead of dying on "Service account ...
-# does not exist". (Finding #12: the same propagation race the other
+# does not exist". (the same propagation race the other
 # deploy scripts handle; this topic-level binding was the missed surface.)
 granted=0
 for attempt in 1 2 3 4 5 6; do

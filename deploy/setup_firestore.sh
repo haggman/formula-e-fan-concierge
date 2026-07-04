@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Set up Firestore Native mode database for the race engineer agent.
+# Set up Firestore Native mode database for the commentator agent.
 #
 # Idempotent: safe to re-run. Skips creation if database already exists.
 #

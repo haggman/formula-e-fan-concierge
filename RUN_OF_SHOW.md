@@ -56,7 +56,7 @@ command) is idempotent and quick-ish (~20 min), but the indexing is the long pol
    environment. If that's how your lab is configured, your morning-of is only
    about *your* demo stack — but you should still spin up one attendee project and
    verify it came up green (see Pre-flight).
-2. **Attendees run it themselves (the current design).** The first thing attendees
+2. **Attendees run it themselves.** The first thing attendees
    do in Step 0 is `source activate.sh && bash setup/all.sh` — one command that
    stands up the whole backend (data plane *and* the subagent) and ends on a
    green-light check. In parallel they create the two data stores over **your
@@ -94,7 +94,7 @@ rerun it — completed steps fast-forward.
 **2 · Stage grounding + create the data stores NOW (they index while you work).**
 Follow `solution/cx_concierge/BUILD_CONCIERGE.md` → **Prerequisites** (stage the
 corpus to `gs://…/grounding/`) and **Step 1** (create the two stores: *FE Rules*
-and *Driver & Team Profiles*). Create them, then leave them — they'll finish
+and *Driver and Team Profiles*). Create them, then leave them — they'll finish
 indexing in the background while you do the next step.
 
 **3 · Build the reference concierge** while the stores index. Work through the rest
@@ -121,7 +121,7 @@ knock the speed back to 1× for the real thing (`RUN_SOLUTION=1 bash demo.sh`).
 ## Pre-flight (T−15)
 
 - **One attendee project, green.** Spin up (or open) a real attendee project and
-  run `source activate.sh && python setup/verify_checks.py` — you want the green
+  run `source activate.sh && bash setup/verify.sh` — you want the green
   "RaceState fresh." This proves the provisioning path works for *them*, not just
   for you.
 - **Data stores indexed** in that project (and in yours). If they still say
@@ -228,7 +228,7 @@ in the page rather than just the CX Simulator.
 
 **Stuck** (the room is quiet, people are heads-down and frustrated): the usual
 cause is an environment issue, not a code issue. Do a **whole-room reset**: "Every
-tab, `source activate.sh`. Anyone red on `verify_checks.py`, hand up." Fix the data
+tab, `source activate.sh`. Anyone red on `setup/verify.sh`, hand up." Fix the data
 plane for the room before you debug anyone's prompt. If time is slipping, make the
 concierge **optional** and get everyone to a talking commentator — that's the win.
 
@@ -238,7 +238,7 @@ concierge **optional** and get everyone to a talking commentator — that's the 
 
 | Symptom | Most likely cause | Move |
 |---|---|---|
-| `verify_checks.py` red / no "RaceState fresh" | data plane not up in this project, or race paused | rerun `bash setup/all.sh`; `curl $SIM_URL/resume` |
+| `setup/verify.sh` red / no "RaceState fresh" | data plane not up in this project, or race paused | rerun `bash setup/all.sh`; `curl $SIM_URL/resume` |
 | Commentary feed silent | `source activate.sh` skipped; or sim paused | re-source; check the simulator is running |
 | Web Preview shows a stale page | Cloud Shell proxy cache | hard-reload; the header shows a build tag — confirm it changed |
 | Commentator lines feel stale | replay speed too high | build/test at 2×, **demo at 1×** |

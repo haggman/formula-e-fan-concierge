@@ -3,7 +3,7 @@
 Owns both worlds, time-honest:
   - now_tools       → Firestore live state (field-wide, any car)
   - ToolboxToolset  → BigQuery (R10 + 10-season career/results) via the deployed
-    fe-toolbox MCP server (the same 14-tool curated set reused from Ch2)
+    fe-toolbox MCP server (the same 14-tool curated set)
 
 Contract: read "now" first to learn the current moment, bound every BigQuery call
 with through_time_ns = race_wall_time_ns from "now", and never answer about the
@@ -43,7 +43,7 @@ if not TOOLBOX_URL:
         "(or set it in the Cloud Run deploy for the subagent)."
     )
 
-# Reuse Ch2's curated BQ toolset verbatim — the 14-tool "race-engineer" set in
+# The curated BigQuery toolset — the 14-tool "race-engineer" set in
 # toolbox/tools.yaml. The race tools cover R10; get_driver_career_stats +
 # get_driver_info cover the 10-season career range.
 toolbox_tools = ToolboxToolset(

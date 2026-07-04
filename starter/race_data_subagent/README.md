@@ -16,7 +16,7 @@ rationale: `spec/cx_integration_spike.md`.
 - `prompts.py` — the time-honesty doctrine + "now" vs "then" tool-choice rules.
 - `config.py` — `RACE_START_EPOCH_NS` + `race_time_to_wall_ns` (the clock bridge;
   must match the commentator).
-- `agent.py` — `root_agent`: now_tools + `ToolboxToolset` (the 14 Ch2 BQ tools) +
+- `agent.py` — `root_agent`: now_tools + `ToolboxToolset` (the 14 BigQuery tools) +
   the prompt.
 
 **Given (don't rebuild):** `app.py` (the FastAPI/`get_fast_api_app` service +

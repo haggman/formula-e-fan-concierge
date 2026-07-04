@@ -1,11 +1,11 @@
 """Firestore "now" tools for the race-data subagent — reference solution.
 
-Field-wide live-state reads: the subagent's window into "now". Unlike Ch2's
-car-13-centric frame tools, these take any car_number and also expose the whole
-field. Every response carries `race_wall_time_ns` so the agent can bound every
-BigQuery call to the replay's current moment (time-honesty).
+Field-wide live-state reads: the subagent's window into "now". These take any
+car_number and also expose the whole field. Every response carries
+`race_wall_time_ns` so the agent can bound every BigQuery call to the replay's
+current moment (time-honesty).
 
-Shares shared.state_client (the vendored Firestore reader) with the commentator,
+Shares shared.state_client (the Firestore reader) with the commentator,
 so "now" is read from the same race_states/{race_id} doc the live plane writes.
 
 Three ADK tools (the LLM agent calls these):
@@ -23,7 +23,7 @@ DETERMINISTIC mode (canned moment, no data plane, no firestore dep) import this
 module without pulling Firestore. The same laziness is what makes the local
 verification harness runnable with nothing but FastAPI installed.
 
-TIME-HONESTY GUARD (the "AgentEvent" lesson from Ch2): race_wall_time_ns is
+TIME-HONESTY GUARD: race_wall_time_ns is
 derived ONLY from the replay's race_time_s via config.race_time_to_wall_ns —
 never from the host's real wall clock. A 2026 timestamp can therefore never
 leak in as a BigQuery through_time_ns bound; the upper bound is always the

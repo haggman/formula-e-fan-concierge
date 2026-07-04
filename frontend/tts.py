@@ -1,4 +1,4 @@
-"""Text-to-speech for the race engineer's voice (chunk 10).
+"""Text-to-speech for the commentator.
 
 Server-side synthesis: one call per radio message regardless of connected
 browsers, credentials never leave the service, and audio arrives atomically

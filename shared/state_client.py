@@ -1,4 +1,4 @@
-"""Firestore reader for the race engineer agent's frame tools.
+"""Firestore reader for the commentator agent's frame tools.
 
 Reads RaceState from race_states/{race_id} and Events from race_events/{auto-id}.
 A 1-second TTL cache on RaceState gives intra-turn consistency (multiple tool

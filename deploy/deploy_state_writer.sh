@@ -148,7 +148,7 @@ if ! gcloud artifacts repositories describe "$REPO_NAME" \
     gcloud artifacts repositories create "$REPO_NAME" \
         --location="$REGION" \
         --repository-format=docker \
-        --description="Formula E race engineer services" \
+        --description="Formula E commentator services" \
         --project="$PROJECT_ID"
     echo "    created Artifact Registry repo $REPO_NAME"
 else

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify Cloud Shell environment is ready to build the race engineer agent.
+# Verify Cloud Shell environment is ready to build the commentator agent.
 # Run this AFTER sourcing activate.sh
 
 set +e  # we want to keep going past failures

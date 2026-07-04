@@ -20,7 +20,7 @@ source activate.sh                      # venv + PROJECT_ID/REGION + TOOLBOX_URL
 ## 1. Stand up the data layer first (the subagent talks to it)
 
 The subagent reads Firestore "now" and calls BigQuery via fe-toolbox, so the data
-plane must exist before LLM mode can answer. This is the Ch2 data layer, kept
+plane must exist before LLM mode can answer. This is the same data layer, kept
 as-is (`spec`/architecture: keep setup steps 1–6):
 
 ```bash

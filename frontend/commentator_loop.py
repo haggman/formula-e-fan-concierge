@@ -1,8 +1,8 @@
 """The commentator's loop — a CONTINUOUS play-by-play broadcaster.
 
-RE-AIMED twice from Ch2. Ch2's engineer loop (and our first commentator pass)
+The commentator loop (an earlier pass
 used the scorer as a SILENCE GATE: stay quiet unless something clears a
-threshold + debounce — the right instinct for a race engineer who must not
+used a threshold + debounce gate, which suited a pit engineer who must not
 distract the driver. A live commentator is the opposite job: keep talking. So
 here the scorer is demoted from gate to **director**:
 
@@ -20,7 +20,7 @@ decides what that line is ABOUT. Selection still narrows the focus (the scorer
 boosts the selected car and the prompt leads with it).
 
 Package resolution: prompts/snapshot resolve through the AGENT_PACKAGE seam
-(starter vs solution commentator). State comes from the vendored
+(starter vs solution commentator). State comes from
 shared.state_client.
 """
 from __future__ import annotations

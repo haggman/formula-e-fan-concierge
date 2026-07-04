@@ -35,7 +35,7 @@ FE_MODEL="${FE_MODEL:-gemini-3.5-flash}"
 FE_STUB_RACE_TIME_S="${FE_STUB_RACE_TIME_S:-900}"
 # Vertex location for the model — DISTINCT from the Cloud Run deploy REGION.
 # Newer Gemini models are served from the 'global' endpoint (this is what
-# activate.sh and the Ch2 engine build use); pointing it at the Cloud Run region
+# activate.sh uses); pointing it at the Cloud Run region
 # (e.g. us-central1) 404s the model and only shows up in LLM mode. Override with
 # GOOGLE_CLOUD_LOCATION=... if your model lives in a specific region.
 GENAI_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"

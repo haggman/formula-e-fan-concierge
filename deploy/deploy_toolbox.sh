@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy MCP Toolbox to Cloud Run.
-# Idempotent. Open auth for chunk 4 — locked down in chunk 13.
+# Idempotent.
 
 set -euo pipefail
 

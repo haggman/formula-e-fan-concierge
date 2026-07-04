@@ -6,10 +6,9 @@
 """Trigger snapshot builder — the authoritative 'moment' handed to the
 commentator in proactive broadcast prompts.
 
-RE-AIM of Ch2's race_engineer/snapshot.py: that one pinned ONE car (#13) and
-its neighbors. The commentator is field-wide, so the snapshot pins the FIELD
-(the leading order) plus, when the fan has selected a car, a focus block for
-that car's battle. Used by the local harness and the commentator loop.
+The commentator is field-wide, so the snapshot pins the FIELD (the leading order)
+plus, when the fan has selected a car, a focus block for that car's battle. Used
+by the local harness and the commentator loop.
 
 Lives in the agent package because it depends on agent config (the time bridge).
 """

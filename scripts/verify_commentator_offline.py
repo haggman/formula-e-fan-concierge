@@ -2,7 +2,7 @@
 
 Drives the field-wide scorer, the field-wide frame tools, and the
 selection-aware loop against a SEEDED in-memory race state (a fake StateClient).
-This is the CI-style proof that the re-aim and the selection narrowing behave;
+This is the CI-style proof that the selection narrowing behaves;
 the real sim-driven end-to-end is the live runbook (deploy/RUNBOOK_commentator.md).
 
 Run:

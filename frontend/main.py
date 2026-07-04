@@ -6,10 +6,10 @@ trigger policy as a background task, spoken via TTS). The same socket carries th
 fan's car SELECTION inbound ({type:"select", car_number}) → the commentator loop
 narrows commentary onto that car. Q&A to the commentator rides the socket too.
 
-Re-aimed from Ch2's pit-wall service: dropped the "our car #13" framing
-(OUR_CAR_NUMBER) and the AGENT_PACKAGE-resolved tools.state_client; state now
-comes from the vendored shared.state_client, and the agent is the commentator.
-The CX concierge chat widget (ask-anything bot) is a follow-on embed (#5/#7).
+The commentator narrates the whole field (no "our car" framing);
+state
+comes from shared.state_client, and the agent is the commentator.
+The CX concierge chat widget (ask-anything bot) is embedded in the page.
 
 Run locally (Cloud Shell, Web Preview on 8080):
     uvicorn frontend.main:app --host 0.0.0.0 --port 8080
@@ -35,8 +35,7 @@ from shared.state_client import get_state_client
 
 # The commentator is field-wide — no single "our car". The fan's SELECTED car
 # arrives over the websocket ({type:"select"}) and is held in the loop. State is
-# read from the vendored shared.state_client (the commentator package has no
-# per-package state_client). (Re-aimed from Ch2, where this resolved
+# read from shared.state_client (the commentator package has no
 # OUR_CAR_NUMBER + tools.state_client through the AGENT_PACKAGE seam.)
 
 # Uvicorn configures only ITS OWN loggers. Without this, every INFO line
@@ -56,13 +55,13 @@ POLL_INTERVAL_S = 1.0
 SIM_URL = os.environ.get("SIM_URL", "").rstrip("/")
 
 # Hard stop for the universal-503s footgun: a recycled Cloud Shell session
-# drops exports, the pit wall comes up sim-less, and EVERYTHING on the SIM
+# drops exports, the page comes up sim-less, and EVERYTHING on the SIM
 # bar 503s. Local mode requires SIM_URL — fail loudly at startup with the
 # exact fix instead of limping. (Engine-mode deploys set SIM_URL in the
 # service env, so this never trips there.)
 if os.environ.get("AGENT_MODE", "local") == "local" and not SIM_URL:
     raise SystemExit(
-        "SIM_URL is not set — the SIM bar (and the whole local pit wall) "
+        "SIM_URL is not set — the SIM bar (and the whole local page) "
         "would 503 on everything.\nFix:\n"
         '  export SIM_URL=$(gcloud run services describe fe-simulator '
         '--region "$REGION" --format="value(status.url)")\n'
@@ -243,7 +242,7 @@ async def websocket_endpoint(ws: WebSocket) -> None:
 
 
 # ============================================================================
-# Simulator control proxy (pit-wall systems panel)
+# Simulator control proxy (the SIM bar)
 # ============================================================================
 
 _SIM_ACTIONS = {

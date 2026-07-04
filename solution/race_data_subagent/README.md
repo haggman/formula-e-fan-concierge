@@ -22,7 +22,7 @@ the single enforcement point.
 
 ## Time-honesty (open #2 — resolved)
 
-Reuse the Ch2 clock bridge verbatim (`config.race_time_to_wall_ns`, `RACE_START_EPOCH_NS`).
+Reuse the clock bridge verbatim (`config.race_time_to_wall_ns`, `RACE_START_EPOCH_NS`).
 On every query the subagent:
 
 1. Reads Firestore "now" first to learn the replay's current moment → `race_time_s`.
@@ -41,7 +41,7 @@ reinforces it.
 ```
 CX Agent Studio  ──OpenAPI tool (POST /ask_race_data, Service Agent ID Token)──►
    race-data subagent (ADK agent on Cloud Run — the agent IS the service)
-       ├─ MCP Toolbox (BigQuery: R10 + career)        [reused from Ch2]
+       ├─ MCP Toolbox (BigQuery: R10 + career)        [shared data layer]
        └─ now_tools (Firestore "now", field-wide)     [new, small]
 ```
 
@@ -106,7 +106,7 @@ are in `deploy/RUNBOOK_race_data_subagent.md`; CX UI wiring in
 
 ## Files
 
-- `agent.py` — ADK agent: ToolboxToolset (the 14 Ch2 BQ tools) + now_tools (Firestore) + time-honest prompt.
+- `agent.py` — ADK agent: ToolboxToolset (the 14 BigQuery tools) + now_tools (Firestore) + time-honest prompt.
 - `config.py` — race scope + the time bridge (must match the commentator's constant).
 - `prompts.py` — time-honesty doctrine + how to choose "now" vs "then" tools.
 - `tools/now_tools.py` — field-wide Firestore "now" lookups (any car) + `read_now`/`is_future_question` for the deterministic path.
