@@ -25,15 +25,16 @@ open strong, and unblock people.
 
 Total floor time is flexible; the natural split is **commentator first (about
 half the day), concierge second.** If you're tight on time, the concierge is the
-part to compress or make optional — the commentator is the graded core.
+part to compress or make optional — the commentator is the core deliverable.
 
 ---
 
 ## What each attendee needs (read this first)
 
-Every attendee needs a Qwiklabs project with the **given stack already running**
-before they touch a line of code, because the two voices only make sense against a
-live race:
+Before an attendee can build the voices, the given stack has to be **up and running**
+in their own Qwiklabs project — the two voices only make sense against a live race.
+**In this lab, attendees stand it up themselves as Step 0** (it's the first thing they
+do). Here's what has to come up:
 
 - the **data plane** up — simulator → Pub/Sub → State Writer → Firestore "now"
   (this is what the commentator narrates);
@@ -49,27 +50,25 @@ during the opening — it has to be done *ahead of doors*. Everything else
 (`setup/all.sh`, which now stands up the data plane **and** the subagent in one
 command) is idempotent and quick-ish (~20 min), but the indexing is the long pole.
 
-**Two ways to get there — confirm which you're using during your dry run:**
+**How it gets stood up.** This lab is built for **attendees to provision their own
+project in Step 0** — that's the default, and what `STUDENT_GUIDE.md` walks them
+through:
 
-1. **Pre-provisioned (best).** The Qwiklabs lab blueprint runs the stand-up
-   automatically when each project is created, so attendees arrive to a green
-   environment. If that's how your lab is configured, your morning-of is only
-   about *your* demo stack — but you should still spin up one attendee project and
-   verify it came up green (see Pre-flight).
-2. **Attendees run it themselves.** The first thing attendees
-   do in Step 0 is `source activate.sh && bash setup/all.sh` — one command that
-   stands up the whole backend (data plane *and* the subagent) and ends on a
-   green-light check. In parallel they create the two data stores over **your
-   pre-staged shared grounding bucket**, so indexing starts immediately and is done
-   well before Challenge 5. Budget ~20 minutes of "setup running in the background"
-   and have them read `HOW_IT_WORKS.md` while it churns. (This is what
-   `STUDENT_GUIDE.md` Step 0 walks them through.)
+- The first thing they do is `source activate.sh && bash setup/all.sh` — one command
+  that stands up the whole backend (data plane *and* the subagent) and ends on a
+  green-light check. In parallel they create the two data stores over **your
+  pre-staged shared grounding bucket**, so indexing starts immediately and finishes
+  well before Challenge 5. Budget ~20 minutes of "setup running in the background"
+  and have them read `HOW_IT_WORKS.md` while it churns.
 
-> The whole point of the pre-provisioned path is that attendees spend the day
-> **building the voices**, not deploying infrastructure. Aim for path 1 if the
-> platform allows it. Whichever you choose, walk it end-to-end in a throwaway
-> project a day ahead — that dry run is where you'll catch a stale image, a
-> missing API, or a data store that never finished indexing.
+If your Qwiklabs blueprint can instead **pre-provision** each project (run the
+stand-up automatically at creation), even better — attendees arrive to a green
+environment and skip that 20 minutes. If you go that route, still spin up one
+attendee project and verify it came up green (see Pre-flight).
+
+> Either way, **walk it end-to-end in a throwaway project a day ahead** — that dry
+> run is where you'll catch a stale image, a missing API, ADC that needs re-authing,
+> or a data store that never finished indexing.
 
 ---
 
@@ -91,11 +90,12 @@ echo "$SUBAGENT_URL" # after it finishes — you'll paste this into the concierg
 mode) in one command, ending on a six-check green light. If a step fails, just
 rerun it — completed steps fast-forward.
 
-**2 · Stage grounding + create the data stores NOW (they index while you work).**
-Follow `solution/cx_concierge/BUILD_CONCIERGE.md` → **Prerequisites** (stage the
-corpus to `gs://…/grounding/`) and **Step 1** (create the two stores: *FE Rules*
-and *Driver and Team Profiles*). Create them, then leave them — they'll finish
-indexing in the background while you do the next step.
+**2 · Create the data stores NOW (they index while you work).** The grounding
+corpus already lives in your **shared, pre-staged bucket** (the same one attendees
+point at), so there's no staging step — just create the two stores over it:
+*FE Rules* and *Driver and Team Profiles*. These are the exact steps your attendees
+follow in `STUDENT_GUIDE.md` Step 0.3 (or see `BUILD_CONCIERGE.md` Step 1). Create
+them, then leave them — they'll finish indexing while you do the next step.
 
 **3 · Build the reference concierge** while the stores index. Work through the rest
 of `BUILD_CONCIERGE.md`: create the CX agent, wire `google_search` and
@@ -115,6 +115,13 @@ Open **Web Preview → port 8080**. Confirm: dots move on the map, the gap strip
 sorts, the commentary feed is *talking continuously*, clicking a car narrows the
 call, and the concierge bubble answers a live question and refuses a spoiler. Then
 knock the speed back to 1× for the real thing (`RUN_SOLUTION=1 bash demo.sh`).
+
+> **For a rock-solid demo URL:** `demo.sh` runs through your Cloud Shell's Web
+> Preview, which can time out if you step away mid-event. If you'd rather demo from
+> a URL that stays up, deploy the page to Cloud Run once — `bash
+> deploy/deploy_frontend.sh` (reference commentator by default) — and demo from the
+> public URL it prints. Your concierge rides along once its Deployment ID is in
+> `index.html`.
 
 ---
 
@@ -173,6 +180,9 @@ room to move from the commentator to the concierge.
 two files: `prompts.py` (the persona — the main lesson) and `agent.py` (one short
 wiring step). They test standalone with `scripts/local_commentator.py` before ever
 touching the full app, then put it on the air with `bash demo.sh` at Challenge 4.
+Each test starts with `bash scripts/race_reset_for_test.sh`, which rewinds the
+replay to a lively mid-race point — so "my commentator has nothing to say" almost
+always means they skipped that.
 
 Watch for:
 
@@ -188,12 +198,13 @@ Watch for:
   answer key. Unblocking, not skipping.
 
 **Milestone to call out:** when someone's own commentator is narrating on Web
-Preview 8080, they've cleared the graded core. Celebrate it out loud — it pulls the
+Preview 8080, they've cleared the core deliverable. Celebrate it out loud — it pulls the
 room forward.
 
 **Part 2 — the concierge (Challenge 5).** This moves to the browser: CX Agent
-Studio, following `solution/cx_concierge/BUILD_CONCIERGE.md`. It's low-code, so the
-failure modes are different:
+Studio, following **Challenge 5 in the Student Guide** (the full click-by-click
+walkthrough is inline there — attendees don't need `BUILD_CONCIERGE.md`, which is
+your operator reference). It's low-code, so the failure modes are different:
 
 - **The subagent tool 401/403s** → the OpenAPI tool's auth; re-open CX once and/or
   re-check `$SUBAGENT_URL`. Note in `BUILD_CONCIERGE.md`.
@@ -238,7 +249,9 @@ concierge **optional** and get everyone to a talking commentator — that's the 
 
 | Symptom | Most likely cause | Move |
 |---|---|---|
+| Commands that read the race **HANG** (`verify.sh`, `test_frame_tools.py`, `local_commentator.py` sit with no output and no error) | stale **Application Default Credentials** — the #1 mystery time-sink | **`gcloud auth application-default login`**, then `source activate.sh`. This is *different* from `gcloud auth login` (that fixes the CLI; ADC is what the Python clients use). `activate.sh` warns about it at the top. |
 | `setup/verify.sh` red / no "RaceState fresh" | data plane not up in this project, or race paused | rerun `bash setup/all.sh`; `curl $SIM_URL/resume` |
+| "My commentator has nothing to say" | the replay played once and is now sitting at the finished race | `bash scripts/race_reset_for_test.sh` rewinds it to a lively mid-race point (students run this before each test) |
 | Commentary feed silent | `source activate.sh` skipped; or sim paused | re-source; check the simulator is running |
 | Web Preview shows a stale page | Cloud Shell proxy cache | hard-reload; the header shows a build tag — confirm it changed |
 | Commentator lines feel stale | replay speed too high | build/test at 2×, **demo at 1×** |
