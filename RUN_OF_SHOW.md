@@ -17,7 +17,7 @@ open strong, and unblock people.
 | Phase | Wall clock | You're doing |
 |---|---|---|
 | **Morning-of** | T−2h to T−45m | Build *your* stack, build the reference concierge, rehearse the demo |
-| **Pre-flight** | T−15m | One attendee project green end-to-end; demo tab open |
+| **Pre-flight** | T−15m | Your stack (and the dry-run project) green; demo tab open |
 | **Open the room** | T+0 to ~T+20m | Log-in, pull the repo, "look at this page," the two-minute demo, frame the challenge |
 | **The build (part 1)** | ~2 hours | Attendees build the **commentator** (Challenges 1–4). You circulate. |
 | **The build (part 2)** | ~1.5 hours | Attendees build the **concierge** (Challenge 5) in CX Agent Studio |
@@ -44,31 +44,24 @@ do). Here's what has to come up:
   profiles + rules — what the concierge grounds on);
 - the **repo cloned** into Cloud Shell.
 
-**The critical timing fact:** the data stores take **~10–15 minutes to index**
-after creation, and nothing works until they finish. That indexing cannot happen
-during the opening — it has to be done *ahead of doors*. Everything else
-(`setup/all.sh`, which now stands up the data plane **and** the subagent in one
-command) is idempotent and quick-ish (~20 min), but the indexing is the long pole.
+**The timing to know:** the data stores take **~10–15 minutes to index** after
+they're created, and they're unusable until they finish. So attendees create them
+**at the very start (Step 0)**, in parallel with the backend build — the indexing
+then runs quietly in the background while they build the commentator, and is ready
+by the time they reach the concierge (Challenge 5). Everything else — `setup/all.sh`,
+which stands up the data plane *and* the subagent in one command — is idempotent and
+takes ~20 min; the indexing is the long pole, which is why it goes first.
 
-**How it gets stood up.** This lab is built for **attendees to provision their own
-project in Step 0** — that's the default, and what `STUDENT_GUIDE.md` walks them
-through:
+**How it gets stood up.** Attendees provision their own project in **Step 0** —
+`STUDENT_GUIDE.md` walks them through it. The first thing they do is
+`source activate.sh && bash setup/all.sh` (one command: the whole backend, ending on
+a green-light check), and in parallel they create the two data stores over **your
+pre-staged shared grounding bucket**. Budget ~20 minutes of "setup running in the
+background" and have them read `HOW_IT_WORKS.md` while it churns.
 
-- The first thing they do is `source activate.sh && bash setup/all.sh` — one command
-  that stands up the whole backend (data plane *and* the subagent) and ends on a
-  green-light check. In parallel they create the two data stores over **your
-  pre-staged shared grounding bucket**, so indexing starts immediately and finishes
-  well before Challenge 5. Budget ~20 minutes of "setup running in the background"
-  and have them read `HOW_IT_WORKS.md` while it churns.
-
-If your Qwiklabs blueprint can instead **pre-provision** each project (run the
-stand-up automatically at creation), even better — attendees arrive to a green
-environment and skip that 20 minutes. If you go that route, still spin up one
-attendee project and verify it came up green (see Pre-flight).
-
-> Either way, **walk it end-to-end in a throwaway project a day ahead** — that dry
-> run is where you'll catch a stale image, a missing API, ADC that needs re-authing,
-> or a data store that never finished indexing.
+> **Walk it end-to-end in a throwaway project a day ahead** — that dry run is where
+> you'll catch a stale image, a missing API, credentials that need re-authing, or a
+> data store that never finished indexing.
 
 ---
 
@@ -83,12 +76,14 @@ early.
 ```bash
 source activate.sh
 bash setup/all.sh    # steps 1–7: APIs, BigQuery, Toolbox, Firestore, State Writer, Simulator, subagent + verify
-echo "$SUBAGENT_URL" # after it finishes — you'll paste this into the concierge's OpenAPI tool
+source activate.sh   # re-source once it's up — picks up the new service URLs into your shell
+echo "$SUBAGENT_URL" # you'll paste this into the concierge's OpenAPI tool
 ```
 
-`setup/all.sh` now stands up the data plane **and** the race-data subagent (in LLM
-mode) in one command, ending on a six-check green light. If a step fails, just
-rerun it — completed steps fast-forward.
+`setup/all.sh` stands up the data plane **and** the race-data subagent (in LLM mode)
+in one command, ending on a six-check green light. If a step fails, just rerun it —
+completed steps fast-forward. Re-run `source activate.sh` afterward so `$SUBAGENT_URL`
+(and the other service URLs) are loaded into your shell.
 
 **2 · Create the data stores NOW (they index while you work).** The grounding
 corpus already lives in your **shared, pre-staged bucket** (the same one attendees
@@ -127,13 +122,13 @@ knock the speed back to 1× for the real thing (`RUN_SOLUTION=1 bash demo.sh`).
 
 ## Pre-flight (T−15)
 
-- **One attendee project, green.** Spin up (or open) a real attendee project and
-  run `source activate.sh && bash setup/verify.sh` — you want the green
-  "RaceState fresh." This proves the provisioning path works for *them*, not just
-  for you.
-- **Data stores indexed** in that project (and in yours). If they still say
-  *indexing*, Challenge 5 will stall — this is the thing to catch now, not at hour
-  three.
+- **Green lights.** Confirm *your* stack is green (`source activate.sh && bash
+  setup/verify.sh` → "RaceState fresh"), and that the throwaway attendee project from
+  your day-ahead dry run is still green. (A fresh attendee project takes ~20 min to
+  stand up, so proving the self-serve path is a day-ahead job — not a T−15 one.)
+- **Data stores indexed** in yours (and in the dry-run project). If they still say
+  *indexing*, the concierge won't ground — but attendees don't hit that until
+  Challenge 5, so it's about your own demo here.
 - **Your demo tab is already open** on Web Preview 8080, race running at 1×,
   commentary flowing. Don't launch it cold in front of the room.
 - **The one link on the board:** the **repo URL**. That's all they need to type.
@@ -147,6 +142,12 @@ Keep the opening tight — the demo does the selling, not you.
 **1 · Get everyone in (a few minutes).** "Log into Qwiklabs and open your lab.
 Open **Cloud Shell**. Clone the repo:" — put the `git clone …` URL on the board —
 "then in the repo, look at the **README**. That page tells you exactly where to go."
+
+Worth saying out loud to the whole room: **the very first command in Step 0 is
+`gcloud auth login`** — have everyone run it before anything else. It heads off a
+common Cloud Shell error where commands fail with a `Regional Access Boundary` /
+`404 … account not found` message. Getting the room to authenticate up front saves a
+scatter of identical "it's broken" hands ten minutes in.
 
 The README is deliberately the landing page: it routes them to `STUDENT_GUIDE.md`
 (what they'll build), `HOW_IT_WORKS.md` (the ten-minute picture), and gives them
@@ -209,7 +210,7 @@ your operator reference). It's low-code, so the failure modes are different:
 - **The subagent tool 401/403s** → the OpenAPI tool's auth; re-open CX once and/or
   re-check `$SUBAGENT_URL`. Note in `BUILD_CONCIERGE.md`.
 - **`fe_knowledge` returns nothing** → the data store isn't finished indexing (or
-  they pointed at the wrong folder). This is why you created the stores at dawn.
+  they pointed at the wrong folder). This is why the stores get created back in Step 0 — so they have the whole commentator build to finish indexing.
 - **It spoils the result** → the persona/instructions aren't closing the
   Google-Search back door. Point them at the spoiler-safe persona in the guide.
 
@@ -249,13 +250,14 @@ concierge **optional** and get everyone to a talking commentator — that's the 
 
 | Symptom | Most likely cause | Move |
 |---|---|---|
-| Commands that read the race **HANG** (`verify.sh`, `test_frame_tools.py`, `local_commentator.py` sit with no output and no error) | stale **Application Default Credentials** — the #1 mystery time-sink | **`gcloud auth application-default login`**, then `source activate.sh`. This is *different* from `gcloud auth login` (that fixes the CLI; ADC is what the Python clients use). `activate.sh` warns about it at the top. |
+| A command suddenly fails with `403` / `404 … account not found` / "Regional Access Boundary" | stale **CLI** credentials | **`gcloud auth login`**, then `source activate.sh`. (Have the room do this up front in Step 0.) |
+| Commands that read the race **HANG** (`verify.sh`, `test_frame_tools.py`, `local_commentator.py` sit with no output and no error) | stale **Application Default Credentials** — the #1 mystery time-sink | **`gcloud auth application-default login`**, then `source activate.sh`. This is *different* from `gcloud auth login` above (that fixes the CLI; ADC is what the Python clients use). `activate.sh` warns about it at the top. |
 | `setup/verify.sh` red / no "RaceState fresh" | data plane not up in this project, or race paused | rerun `bash setup/all.sh`; `curl $SIM_URL/resume` |
 | "My commentator has nothing to say" | the replay played once and is now sitting at the finished race | `bash scripts/race_reset_for_test.sh` rewinds it to a lively mid-race point (students run this before each test) |
 | Commentary feed silent | `source activate.sh` skipped; or sim paused | re-source; check the simulator is running |
 | Web Preview shows a stale page | Cloud Shell proxy cache | hard-reload; the header shows a build tag — confirm it changed |
 | Commentator lines feel stale | replay speed too high | build/test at 2×, **demo at 1×** |
-| Concierge `fe_knowledge` empty | data store still indexing | wait for *indexed*; this is why they're created at dawn |
+| Concierge `fe_knowledge` empty | data store still indexing | wait for *indexed*; this is why they’re created back in Step 0 |
 | Concierge OpenAPI tool 401/403 | CES service-agent auth | re-open CX; re-check `$SUBAGENT_URL`; re-run the subagent deploy |
 | Concierge spoils the result | persona not closing the search back door | apply the spoiler-safe persona from `BUILD_CONCIERGE.md` |
 
