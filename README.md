@@ -19,7 +19,7 @@
 >
 > | You are… | Go to | Your first move |
 > |---|---|---|
-> | **Building today** | **[STUDENT_GUIDE.md](STUDENT_GUIDE.md)** → Step 0 | Open a Cloud Shell tab, do Step 0, and start **Challenge 1** — you'll be writing your commentator within minutes |
+> | **Building today** | **[STUDENT_GUIDE.md](STUDENT_GUIDE.md)** → Step 0 | Open a Cloud Shell tab, do Step 0 (it kicks off a ~20-minute build, so start it *first*), then work the challenges. You write code in exactly two files. |
 > | **Running the event** | **[RUN_OF_SHOW.md](RUN_OF_SHOW.md)** + **[DEMO.md](DEMO.md)** | `source activate.sh && bash setup/all.sh` — stand up your demo stack |
 > | **Want the big picture** | **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)** | Read the ten-minute orientation, then come back |
 
@@ -39,10 +39,12 @@ Your companion is **one screen, two ways of talking to a fan**:
   the whole field in third person and, when a fan clicks a car, narrows its focus to
   that car. It's a *continuous* play-by-play — like a real commentator, it's never
   quiet.
-- **The Concierge** (you build — **CX Agent Studio**, low-code). The chat bubble in the
-  corner. It answers anything a fan asks — about the live race, a driver, a team, the
-  rules, or the wider world — always grounded, never from memory, and it won't spoil
-  a result the replay hasn't reached yet.
+- **The Concierge** (you build — **CX Agent Studio**, no code). The chat bubble in the
+  corner, built entirely in a browser console: you write its job description in plain
+  English and click to attach the tools it may use. It answers anything a fan asks —
+  about the live race, a driver, a team, the rules, or the wider world — always
+  grounded, never from memory, and it won't spoil a result the replay hasn't reached
+  yet.
 
 ## The pieces
 
@@ -73,9 +75,16 @@ notebooks/        One-time data prep (track outline, BigQuery load).
 docs/             architecture.svg — the single source-of-truth diagram (embedded above).
 
 starter/          What attendees build INTO (blanks + TODOs):
-  commentator/         ADK broadcaster — prompts.py + agent.py   ← the main lesson
-  cx_concierge/        grounding assets for the CX concierge
-  race_data_subagent/  the subagent — GIVEN for this event (deployed by setup/all.sh, from solution/), a build target in its own right
+  commentator/         ADK broadcaster — prompts.py + agent.py  ← THE lesson, and the
+                       only thing attendees write code in during this event
+  cx_concierge/        grounding assets for the CX concierge (reference material, not a build target)
+  race_data_subagent/  ⚠ NOT built during this event. It IS fully stubbed (TODO(student)
+                       in every file) because it's a genuine build exercise — but here it
+                       is GIVEN: setup/all.sh deploys the solution/ version and attendees
+                       only paste its URL into a CX tool. Its README reads like an
+                       assignment and has some dead links; a curious attendee who opens it
+                       will think they're supposed to build it. Either ignore it or gate
+                       it explicitly behind a stretch goal.
 solution/         Reference build of all three packages (the answer key; the "stuck?" escape hatches point here).
 ```
 

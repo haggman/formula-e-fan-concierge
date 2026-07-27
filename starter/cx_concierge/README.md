@@ -1,22 +1,38 @@
 # CX Concierge — STARTER
 
-You build the concierge in **CX Agent Studio** (low-code), then export the app definition
-into `app_config/` so it's version-controlled.
+There is nothing to edit in this folder. Your concierge is built **entirely in the
+browser**, in CX Agent Studio — no files, no code, nothing to deploy.
 
-**Follow the single build guide:** `solution/cx_concierge/BUILD_CONCIERGE.md` — it walks the
-whole thing end to end (data stores → agent → tools → instructions → test → export), built
-incrementally one tool at a time.
+> **Follow `STUDENT_GUIDE.md` → Challenge 5.** It has the full click-by-click
+> walkthrough: create the agent, add the three tools one at a time, grow the
+> instructions after each, then test the routing. That's the build.
+>
+> (`solution/cx_concierge/BUILD_CONCIERGE.md` is the *operator's* reference for the
+> person running the event. You don't need it — everything you need is inline in
+> Challenge 5.)
 
-What you'll wire (Tier E grounding + the live wire):
+## What you'll wire, in this order
 
-1. **OpenAPI tool → race-data subagent.** Add a CX **OpenAPI** tool pointing at the deployed
-   subagent's `POST /ask_race_data` (paste `solution/race_data_subagent/openapi_ask_race_data.yaml`
-   with your `$SUBAGENT_URL`), **Service Agent ID Token** auth. Route live race / in-race stats
-   here. (The spike chose OpenAPI over MCP — see `spec/cx_integration_spike.md`.)
-2. **Data store tool** (`fe_knowledge`) over both the profiles and rules stores in
-   `gs://class-demo/formula-e/grounding/` — for bios and rules.
-3. **Google Search tool** for the open-web long tail.
-4. **Instructions** that route each question type to the right tool, grounded and time-honest
-   (never spoil the replay — not even via Google Search).
+Each tool gets added, tested, and then the instructions grow to match — so you
+watch the agent gain one capability at a time.
 
-Reference build + lessons learned: `solution/cx_concierge/` (especially `BUILD_CONCIERGE.md`).
+1. **Google Search** (`google_search`) — current, real-world, off-replay questions.
+2. **OpenAPI tool → the race-data subagent** (`ask_race_data`) — the live race and
+   in-race stats. Paste the schema from
+   `solution/race_data_subagent/openapi_ask_race_data.yaml`, swap in your
+   `$SUBAGENT_URL`, and choose **Service agent ID token** auth. The subagent itself
+   is already deployed for you by `setup/all.sh`; you never build or edit it.
+3. **Data store tool** (`fe_knowledge`) — over **both** knowledge stores you created
+   in Step 0 (*FE Rules* and *Driver and Team Profiles*), for bios and rules.
+
+Then the **instructions** that route each question type to the right tool, answer
+only from tool results, and stay time-honest — never spoiling the replay's result,
+not even by way of Google Search.
+
+## What's in this folder
+
+`grounding/` and `app_config/` are placeholders that document where the concierge's
+authored source material lives. The real grounding corpus — the driver/team profiles
+and the FE rules — is in `solution/cx_concierge/grounding/`, and it's already staged
+in the shared Cloud Storage bucket your data stores point at. You don't touch either
+during the event.

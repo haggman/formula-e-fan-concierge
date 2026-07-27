@@ -27,7 +27,8 @@ Everything the two voices *depend on* — the data plane, the subagent, the
 knowledge stores, the frontend — is stood up for you (the instructor stack).
 You build the voices.
 
-Here's the whole thing on one page. Grey is given, amber is what you build. Every
+Here's the whole thing on one page — the same diagram that opens the Student
+Guide, so you've already met it. Grey is given, amber is what you build. Every
 piece named in the sections below appears here, so keep this picture handy as you
 read:
 
@@ -171,15 +172,25 @@ over the websocket. Two voices, one race, one screen.
 | Commentator | `starter/commentator/agent.py` | one short wiring step — build `root_agent` from your persona + the given tools |
 | Concierge | CX Agent Studio (in the console) | build the agent, wire its 3 tools, ground it, embed the widget — walkthrough in Challenge 5 of the Student Guide |
 
-**READ THESE — given, but worth your time:**
+**That's the whole list.** Two files and a browser tab. Everything below is
+context, not homework.
 
+**IF YOU'RE CURIOUS — given, and none of it required:**
+
+You can build the entire commentator without opening any of these. The Student
+Guide shows you the one thing you actually need — a filled-in example of the exact
+prompt your agent receives each beat — right where you need it, in Challenge 1. So
+read these because you *want* to know how the machine works, or when you reach the
+stretch goals. Not before.
+
+- `shared/scorer.py` — the director: what's worth talking about, field-wide
+  significance plus the selected-car boost. **The one to read first**, and the one
+  the first stretch goal has you tune.
+- `frontend/commentator_loop.py` — the continuous beat (poll → rank → narrate) and
+  how a fan's click threads through it. `reading_gap_s` lives here.
 - `starter/commentator/tools/frame_tools.py` — the field-wide live tools
-  (`get_field_state(selected_car)` + friends). Given infrastructure; you register
-  them, you don't write them.
-- `shared/scorer.py` — the director. Field-wide significance + the selected-car
-  boost. Read it to understand what your commentary is handed each beat.
-- `frontend/commentator_loop.py` — the continuous beat (poll → rank → narrate),
-  and how selection threads through.
+  (`get_field_state(selected_car)` + friends). You register these on your agent;
+  you never write them, and the loop feeds it the snapshot anyway.
 - `shared/models.py` — the Pydantic contract for RaceState/Event.
 
 **PLUMBING — works, ignore unless curious:**
@@ -193,7 +204,11 @@ don't edit them) · `notebooks/` (one-time data prep) · `solution/` (the answer
 ## Six facts that will save you a debugging hour
 
 1. **Every new Cloud Shell tab needs `source activate.sh`.** It sets your venv,
-   `PROJECT_ID`, and `AGENT_PACKAGE`. Env/venv complaints are always this.
+   `PROJECT_ID`, and `AGENT_PACKAGE`. Env/venv complaints are always this — and
+   they're doubly likely if you're using the small terminal *inside* the Cloud
+   Shell **Editor**. Don't. That one doesn't get the environment even after you
+   source it. Run commands in the **main Cloud Shell terminal**; use the Editor to
+   edit files.
 2. **Stuck on the commentator? Flip the seam.** `AGENT_PACKAGE=solution.commentator`
    runs the reference; `solution/commentator/prompts.py` is the answer key. Your
    build is `starter.commentator` (the default).
@@ -206,9 +221,13 @@ don't edit them) · `notebooks/` (one-time data prep) · `solution/` (the answer
    *Public Access* on.** Give it a couple of seconds to show the bubble. The
    fastest place to test the concierge's *answers* is the Simulator inside CX
    Agent Studio, before you ever embed it.
-6. **A sudden `403`/`404` or "Account not found" in Cloud Shell? Re-authenticate.**
-   If a command that worked earlier starts failing with a permissions-looking error
-   — a `403`, a `404 NOT_FOUND`, "Account not found for email…", or a Regional
-   Access Boundary message — your Cloud Shell credentials have gone stale, not your
-   code. Fix it with `gcloud auth login` and follow the prompts to re-authorize,
-   then re-run. (`source activate.sh` again afterwards.)
+6. **A sudden `403`/`404` or "Account not found" in Cloud Shell? Check the project
+   first, then re-authenticate.** If a command that worked earlier starts failing
+   with a permissions-looking error — a `403`, a `404 NOT_FOUND`, "Account not
+   found for email…", or a Regional Access Boundary message — it's your session,
+   not your code. **Check the project ID in your prompt's yellow parentheses: it
+   must start with `qwiklabs-gcp-`.** A Cloud Shell that went to sleep and
+   reconnected often comes back on the wrong one. Fix with
+   `gcloud config set project <id>` (or just close the Cloud Shell tab and relaunch
+   it), then `cd ~/formula-e-fan-concierge && source activate.sh`. Only if the
+   project was already correct do you need `gcloud auth login`.

@@ -36,7 +36,27 @@ Stage knobs, for reference:
 |---|---|
 | Rehearsal, race compressed | `RUN_SOLUTION=1 FRESH=1 SPEED=5 bash demo.sh` |
 | Live opening, natural pace | `RUN_SOLUTION=1 bash demo.sh` (1×) |
-| Show the *starter* (empty) for contrast | `bash demo.sh` |
+| Your own build (once you've done Challenge 1) | `bash demo.sh` |
+
+> ⚠️ **Don't plan to demo "the empty starter" for contrast — there isn't one.** A
+> plain `bash demo.sh` against an untouched `starter/commentator/` doesn't put a
+> blank commentary feed on screen; it **crashes at startup** with `Either app or both
+> app_name and agent must be provided` / `root_agent is None`, because the starter
+> ships `root_agent = None` by design. There is no "before" page to show.
+>
+> **The contrast that does work is better anyway** — *flat versus finished* — and you
+> can stage it in a terminal in under a minute:
+>
+> ```bash
+> bash scripts/race_reset_for_test.sh
+> python scripts/local_commentator.py --duration 60          # a Challenge-1 voice
+> AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py --duration 60
+> ```
+>
+> Same race, same facts, same tools. One reads like a database; one sounds like a
+> broadcaster. The only difference is the persona in `prompts.py` — which is the
+> entire argument for Challenge 2, in two terminal blocks. (The first command needs
+> your own Challenge-1 agent, so build one during your morning-of run and keep it.)
 
 ---
 

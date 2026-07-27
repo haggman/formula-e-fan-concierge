@@ -28,8 +28,13 @@ if [[ -z "$SIM_URL" ]]; then
     exit 1
 fi
 
-# fe-simulator is private; the stage-control curls carry an identity token.
-SIM_AUTH=(-H "Authorization: Bearer $(gcloud auth print-identity-token)")
+# fe-simulator deploys with --allow-unauthenticated (see simulator/deploy.sh), so the
+# stage-control curls below need no token — the same way scripts/race_reset_for_test.sh
+# calls it. We used to mint an identity token here, which was both unnecessary and a
+# hazard: `gcloud auth print-identity-token` inside a command substitution under
+# `set -e` kills the script outright when credentials are stale, so a demo launch died
+# with no useful message at the exact moment you least want that.
+SIM_AUTH=()
 
 if [[ -n "${SPEED:-}" ]]; then
     curl -s "${SIM_AUTH[@]}" -X POST "$SIM_URL/speed" -H 'Content-Type: application/json' \
