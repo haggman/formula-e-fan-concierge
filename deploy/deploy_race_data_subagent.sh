@@ -9,7 +9,10 @@
 #   1. enables APIs + waits for the Run API to settle (fresh-project safe),
 #   2. discovers TOOLBOX_URL (the deployed fe-toolbox) for LLM mode,
 #   3. builds the image via Cloud Build (repo-root context; see cloudbuild.yaml),
-#   4. deploys private (--no-allow-unauthenticated),
+#   4. deploys private (--no-allow-unauthenticated) with --min-instances=1 — the
+#      concierge is called interactively from CX during the event, and a scale-to-zero
+#      cold start (image pull + ADK/Vertex init) makes the FIRST fan question take
+#      tens of seconds, which reads as "the tool is broken",
 #   5. grants run.invoker to the CES service agent (so CX can invoke it),
 #   6. grants the runtime SA Firestore + Vertex access (for live "now" + the LLM),
 #   7. prints SERVICE_URL.
@@ -116,6 +119,7 @@ gcloud run deploy "$SERVICE" \
     --memory=1Gi \
     --cpu-boost \
     --timeout=120 \
+    --min-instances=1 \
     --max-instances=3 \
     --set-env-vars="$ENV_VARS" \
     --quiet

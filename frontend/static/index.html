@@ -538,7 +538,15 @@ function renderOrderAndStats(cars) {
 
 function renderState(msg) {
   lastState = msg;
-  if (msg.race_time_s < lastRaceTime - 5) carState = {};   // replay restarted — reset progress tracking
+  // Replay DISCONTINUITY — reset per-car progress tracking. carTotal() seeds a car's
+  // absolute progress ONCE (from the data's lap) and thereafter accumulates small
+  // unwrapped deltas, so any leap in replay time invalidates every seed. This must fire
+  // on a RESTART (time goes backwards) *and* on a /jump (time leaps forwards — what
+  // scripts/race_reset_for_test.sh does when it rewinds the replay to 15:00). Without
+  // the forward case, cars seeded before the jump stay stranded ~10 laps behind cars
+  // seeded after it, and the gap strip dumps most of the field behind the "well behind"
+  // divider. A normal frame step is 1-5s even at 5x replay, so 30s is unambiguous.
+  if (Math.abs(msg.race_time_s - lastRaceTime) > 30) { carState = {}; }
   lastRaceTime = msg.race_time_s;
   $("phase").textContent = msg.race_phase.replace(/_/g, " ");
   $("clock").textContent = fmtClock(msg.race_time_s);

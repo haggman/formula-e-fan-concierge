@@ -8,31 +8,62 @@ different Google technology:
 1. **An AI Commentator** — an agent you write in **Python** with **Google's Agent
    Development Kit (ADK)** and a **Gemini** model. It calls the race play-by-play
    and follows whichever car the fan is watching.
-2. **A Fan Concierge** — a low-code chat bot you build in **CX Agent Studio**
-   (Google's Conversational Agents console). It answers anything a fan asks,
-   grounded in real data and without spoilers.
+2. **A Fan Concierge** — a chat bot you build in **CX Agent Studio**, Google
+   Cloud's *browser-based* console for building agents **without writing code**.
+   Instead of a Python file you get a canvas: you type the agent's job description
+   in plain English, click to attach the tools it's allowed to use, and try it out
+   in a built-in simulator. Google hosts and runs it — there's nothing to deploy
+   and no server to manage. Yours will answer anything a fan asks, grounded in real
+   data, and refuse to spoil the ending.
 
-So: **ADK in code** for the commentator, **CX Agent Studio, low-code** for the
-concierge. Everything the two voices sit on top of — the live race feed, the track
+So: **ADK in code** for the commentator, **CX Agent Studio, no code** for the
+concierge — two very different ways to build an agent, on the same race, in one
+afternoon. Everything the two voices sit on top of — the live race feed, the track
 map, the data plumbing — is already running for you. **You build the voices.**
 
 The plan: spend roughly the first two-thirds of your time on the **Commentator**
 (it's the meaty, hands-on ADK build), then the rest on the **Concierge**.
 
+## The system, end to end
+
+Before you start typing, spend a minute on this. It's the whole application in one
+picture, and you'll see it twice more today:
+
+![Architecture](docs/architecture.svg)
+
+Read it top to bottom as three bands:
+
+1. **The race, replaying live** — *given.* A simulator replays the 2024 Berlin
+   E-Prix one frame per second into Pub/Sub; a worker writes each frame to
+   Firestore (the **"now"**); the full recorded race and ten seasons of history sit
+   in BigQuery behind a query toolbox (the **"then"**).
+2. **The two voices** — **this band is yours.** The Commentator (left) and the
+   Concierge (right).
+3. **The fan's screen** — *given.* One companion page: track map, running-order
+   strip, commentary feed, chat bubble.
+
+Everything in grey is stood up for you by one setup command. **You build the
+middle band** — and nothing else. That's the deal for the whole day.
+
 ---
 
 ## STEP 0 — Get into your lab and kick off your data build
 
-Your application's data takes **15–20 minutes** to be ready, so the very first
-thing you do is kick it off — then it's done by the time you need it. Don't worry
-about understanding every piece yet; this step is just prep. Think of it this way:
-you're **setting up the data your two voices will read.** The commentator needs a
-live race feed (Firestore + BigQuery); the concierge needs two knowledge stores.
-You'll start *both* now.
+Look back at band 1 of that diagram — the grey **"race, replaying live"** row. That
+whole **data layer** (the simulator, the Pub/Sub feed, the Firestore "now", the
+BigQuery "then", the query toolbox on top of it) has to be built inside *your*
+project before either of your voices has anything to read. Building it takes
+**15–20 minutes**, and the concierge's two knowledge stores need another
+**10–15 minutes** to index on top of that.
+
+So the very first thing you do is kick both of them off, and let them cook while
+you get oriented. Don't worry about understanding every piece yet — none of this is
+code you'll write or edit. This step is pure prep: **you're filling the pantry your
+two voices will cook from.** You'll start *both* now.
 
 ### 1 · Get into your lab environment
 
-Follow the presenter's screen to log into **Qwiklabs** and **Start** the lab.
+Follow the presenter's instructions to log into **Qwiklabs** and **Start** the lab.
 Starting the lab spins up a **temporary Google Cloud project** and a temporary
 username/password — **that project is where everything today happens.** Open the
 Google Cloud console for it (the lab panel has the link and the credentials). The simplest approach is to right-click the button that reads **Open Google Cloud console** and **Open link in incognito window**.
@@ -59,44 +90,44 @@ Use the open-in-new-window button:
 
 **Know your two panes.** Cloud Shell gives you a **terminal** (where you run
 commands) and a built-in **Editor** (essentially VS Code, for editing files). The
-buttons up top toggle the terminal panel on and off and open the Editor:
+buttons up top let you toggle the Editor and terminal panes on and off:
 
 ![Toggle the terminal panel on and off](docs/toggle-terminal.png)
 
-> ⚠️ **One gotcha worth knowing:** the small terminal *inside* the Cloud Shell
-> **Editor** view can be flaky. Do your command-line work in the **main Cloud Shell
-> terminal**, and use the **Editor** just for editing files. With Cloud Shell popped
-> out in its own tab, flipping between the terminal and the editor is easy.
+> ⚠️ **The one gotcha that bites everybody — including (especially) experienced VS
+> Code users.** The Editor has its own little terminal panel built into it, exactly
+> where you'd expect to find it in VS Code. **Don't use it.** It doesn't get the
+> environment your commands need — your virtual environment, `PROJECT_ID`,
+> `TOOLBOX_URL`, and the rest of the variables `activate.sh` exports are missing or
+> stale in there, which produces confusing "no module named…" and "not found"
+> failures in a shell that looks perfectly normal.
+>
+> **Run every command in the real Cloud Shell terminal** — the one you popped out
+> into its own browser tab above — and use the **Editor purely for editing files.**
+> With Cloud Shell in its own tab, flipping between the two is one click.
 
-Now, in the terminal:
+Now, in the main terminal:
 
-1. **Authenticate first, before anything else.** Run:
-   ```bash
-   gcloud auth login
-   ```
-   Follow the link, choose your **lab** account, and paste the verification code
-   back. Doing this up front heads off a common Cloud Shell error where commands
-   fail with a **`Regional Access Boundary`** / **`404 … account not found`**
-   message. (If you ever hit that error later, this is the fix — just run
-   `gcloud auth login` again and re-`source activate.sh`.)
-2. Clone the repo and enter it (the presenter has the URL on the board):
+1. Clone the repo and enter it (the presenter has the URL on the board):
    ```bash
    git clone https://github.com/haggman/formula-e-fan-concierge
    cd formula-e-fan-concierge
    ```
-3. Set up your environment, then kick off the build:
+2. Set up your environment, then kick off the build:
    ```bash
    source activate.sh
    bash setup/all.sh
    ```
-   `setup/all.sh` stands up your **entire backend** and takes **~20 minutes**: the
-   live race feed your **commentator** reads — Firestore ("now") + BigQuery
-   ("then") — *and* the **race-data service** your **concierge** will call later
-   (pre-built for you; you never edit it). It finishes by running a green-light
-   check across every layer. **Leave this tab running and move on to the next
-   step** — you'll come back when it's done. (`source activate.sh` is the one
-   command you run in *every* new Cloud Shell tab; if anything ever complains about
-   a missing module or environment, that's the fix.)
+   `setup/all.sh` builds **the entire grey part of that architecture diagram**
+   inside your project — everything your two voices will sit on top of, and none of
+   it code you'll touch. It takes **~20 minutes**: the live race feed your
+   **commentator** reads (Firestore "now" + BigQuery "then"), and the **race-data
+   service** your **concierge** will call later (pre-built for you; you never edit
+   it). It finishes by running a green-light check across every layer.
+   **Leave this tab running and move on to the next step** — you'll come back when
+   it's done. (`source activate.sh` is the one command you run in *every* new Cloud
+   Shell tab; if anything ever complains about a missing module or environment,
+   that's the fix.)
 
 ### 3 · While that runs, start the concierge's data (the data stores)
 
@@ -112,42 +143,84 @@ just prep so you're never stuck waiting on an index later.
 You'll build them in **AI Applications** — Google Cloud's platform for building
 search and grounding over your own data. In the Cloud console's **search bar** at
 the top, type **`AI Applications`** and open it (accept the terms if you're
-prompted). Go to **Data Stores → Create Data Store** and make
-**two** stores:
+prompted). Go to **Data Stores → Create data store** and make **two** stores.
 
 **Store 1 — FE Rules**
 
-1. Source: **Cloud Storage**. Kind of data: **Unstructured documents**. Sync frequency: **One time**.
-2. For the folder, enter: `class-demo/formula-e/grounding/rules`
-3. Parser: choose **Layout Parser** — these are the FIA rulebook PDFs, and layout
-   parsing preserves their section/clause structure so answers stay precise. Turn
-   on **table annotations**, **image annotations**, and **Include ancestor headings
-   in chunks**.
-4. Name it **`FE Rules`** and click **Create**.
+1. Source: **Cloud Storage**. Kind of data: **Unstructured documents**. Sync
+   frequency: **One time**.
+2. For the folder, enter: `class-demo/formula-e/grounding/rules` — then
+   **Continue**.
+3. Expand **Document processing options** and set the parser to **Layout Parser**.
+   (These are the FIA rulebook PDFs, and layout parsing preserves their
+   section/clause structure so answers stay precise.) Then check **Enable table
+   annotations**, **Enable image annotations**, **Enable Gemini enhancement**, and
+   **Include ancestor headings in chunks**, and press **Continue**.
+4. Name it **`FE Rules`**, select **General pricing**, and press **Create**.
 
 **Store 2 — Driver and Team Profiles**
 
-5. **Create Data Store** again → **Cloud Storage** / **Unstructured documents** / **One time**.
-6. For the folder, enter: `class-demo/formula-e/grounding/profiles`
-7. Parser: leave the **default** — these are plain-text files, so no Layout Parser needed.
-8. Name it **`Driver and Team Profiles`** and click **Create**.
+5. **Create data store** again → **Cloud Storage** / **Unstructured documents** /
+   **One time**.
+6. For the folder, enter: `class-demo/formula-e/grounding/profiles` — then
+   **Continue**.
+7. No parser changes this time — these are plain-text files, so the default parser
+   is exactly right. Just press **Continue**.
+8. Name it **`Driver and Team Profiles`**, select **General pricing**, and press
+   **Create**.
 
 Both stores now index in the background (~10–15 min). **Leave them and come back
 here** — you'll wire them into the concierge in Challenge 5.
 
 ### 4 · When `setup/all.sh` finishes
 
-First, **make sure it's actually done.** If you got back here and the Cloud Shell
-tab is still churning, that's fine — just give it another minute or two and let it
-finish before you go on.
+**Go back to your Cloud Shell tab and check on it.** If it's still churning, that's
+fine — give it another minute or two and let it finish before you go on.
 
-When it completes it ends with a **green-light check** across all six layers. You
-want **"✓ GREEN LIGHT — the backend is fully up"** (and "RaceState fresh" in check
-2) — that means the race is replaying and every service is deployed.
+What you're looking for at the bottom is the **green-light check**. It runs
+automatically as the last thing `setup/all.sh` does, and it walks all six layers of
+that grey band in the architecture diagram, one at a time:
+
+```
+==================================================================
+  Verify — green-light check
+==================================================================
+== 1/6 Simulator ==
+  ✓ sim reachable — t=183.84s, frames_loaded=2918, paused=False, publish_count=194
+== 2/6 Firestore (proves the whole data plane end-to-end) ==
+  ✓ RaceState fresh (updated 1s ago) — sim → Pub/Sub → State Writer → Firestore all working
+== 3/6 Firestore composite indexes (race_events) ==
+  ✓ race_events composite indexes: 3 READY
+== 4/6 BigQuery ==
+  ✓ fe_race10.laps: 854 rows
+  ✓ fe_race10.telemetry: 1,281,780 rows
+== 5/6 MCP Toolbox ==
+  ✓ toolset 'race-engineer' loads: 14/14 tools
+== 6/6 Race-data subagent (the concierge's live-data service) ==
+  ✓ subagent serving at https://race-data-subagent-....run.app
+
+✓ GREEN LIGHT — the backend is fully up
+```
+
+Worth ten seconds of your attention, because each line is a box on the diagram:
+
+| Check | Proves |
+|---|---|
+| 1 · Simulator | the race replay is deployed and running |
+| 2 · Firestore | the **whole "now" pipeline** works end to end — sim → Pub/Sub → writer → Firestore. This is the important one. |
+| 3 · Indexes | event queries will be fast (these build in the background; "still building" just means wait) |
+| 4 · BigQuery | the recorded race — the **"then"** — is loaded |
+| 5 · MCP Toolbox | the 14 query tools over BigQuery are live |
+| 6 · Subagent | the race-data service your **concierge** will call in Challenge 5 is up |
+
+A `WARNING:` line about a newer MCP version is normal — ignore it. What you need is
+the last line: **`✓ GREEN LIGHT — the backend is fully up`**. If any check is ✗, it
+names the setup script to re-run; the scripts are safe to run again.
 
 Now **re-run activate** in that same tab:
 
 ```bash
+cd ~/formula-e-fan-concierge
 source activate.sh
 ```
 
@@ -155,6 +228,20 @@ Why again? The build just created several services (the simulator, the toolbox, 
 race-data service), and re-running `activate.sh` picks up their URLs into your shell
 so your later commands can find them. (To re-run the green-light check any time:
 `bash setup/verify.sh`.)
+
+> 💤 **If you stepped away long enough for Cloud Shell to go to sleep**, don't fight
+> it — the cleanest fix is to **close that Cloud Shell browser tab entirely and
+> relaunch it** the way you did earlier (Activate Cloud Shell → pop out into its own
+> tab). A reconnected session can come back attached to the *wrong project*, and
+> that produces permission errors that look like bugs in your code.
+>
+> **How to check:** your project ID shows in **yellow parentheses** in the terminal
+> prompt, and on the terminal tab up top. It should start with `qwiklabs-gcp-`. If
+> it's missing or wrong, either relaunch the tab or set it directly:
+> ```bash
+> gcloud config set project <your-qwiklabs-project-id>
+> ```
+> Either way, `cd ~/formula-e-fan-concierge && source activate.sh` afterwards.
 
 **Then read [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md)** (ten minutes) — it's the
 picture of how the whole system fits together, and it makes everything after this
@@ -166,20 +253,39 @@ start Challenge 1.
 
 ## What you're building
 
-The finished product is one page with three regions and a chat bubble:
+This is band 3 of the architecture diagram — the fan's screen. It's given: one
+page, already built, already wired. Here's what it looks like finished:
 
-- a **track map** with a dot per car,
-- a **field strip** across the top showing the running order and the gaps,
-- a scrolling **live commentary feed** — that's your Commentator talking,
-- and a **chat bubble** in the corner — that's your Concierge.
+![The finished companion page](docs/companion-screen.png)
 
-You'll build the Commentator first and watch it drive that whole page. Then
-you'll build the Concierge and drop it into the corner.
+Four regions, and **two of them are you**:
+
+- a **track map** with a dot per car — *given*;
+- a **field strip** across the top showing the running order and the gaps — *given*;
+- a scrolling **live commentary feed** down the right — **that's your Commentator
+  talking**, and it's empty until you build it;
+- a **chat bubble** in the corner — **that's your Concierge**, and it isn't there
+  at all until Challenge 5.
+
+You'll build the Commentator first and watch it fill that feed and drive the whole
+page. Then you'll build the Concierge and drop it into the corner.
 
 Step 0 pointed you at **`HOW_IT_WORKS.md`** while your data builds — that
 ten-minute read explains what a "frame" is, why the commentator never goes quiet,
 and which files are yours versus plumbing. The rest of this guide assumes you've
 read it, so if you skipped it, now's the time.
+
+### Open the repo in the Editor
+
+One command, and the Cloud Shell Editor opens rooted at the repo, so every file
+this guide names is one click away in the file tree:
+
+```bash
+cd ~/formula-e-fan-concierge
+cloudshell workspace .
+```
+
+(Remember: **edit** in the Editor, **run** in the main Cloud Shell terminal.)
 
 ## Two minutes of Formula E (so your commentary makes sense)
 
@@ -256,10 +362,26 @@ You'll **test as you go** — each challenge tells you exactly what to run and w
 "working" looks like, building from a quick tool check up to the whole page on
 screen. No need to run anything yet.
 
-And you're never stranded: a **finished reference agent** ships alongside yours, so
-at any point you can run the solution to see the target or read its persona in
-`solution/commentator/prompts.py`. Each challenge points you to it when it's handy
-— but try your own first; that's where the learning is.
+### You are never stranded
+
+A **complete, finished reference version of everything you build today** ships in
+the repo, in `solution/`, laid out file-for-file against `starter/`:
+
+| Yours | The answer key |
+|---|---|
+| `starter/commentator/prompts.py` | `solution/commentator/prompts.py` |
+| `starter/commentator/agent.py` | `solution/commentator/agent.py` |
+
+You can also *run* the reference at any time to see the target behaviour —
+`AGENT_PACKAGE=solution.commentator python scripts/local_commentator.py`, or
+`RUN_SOLUTION=1 bash demo.sh` for the whole page.
+
+**This is a hackathon, not an exam.** If you're stuck, in order: bounce it off the
+person next to you, ask the presenter, and — if you're still stuck — **open the
+matching file in `solution/` and read it.** Nobody is grading you, and you'll learn
+far more from shipping a working commentator than from a heroic thirty minutes lost
+on a keyword argument. Try your own first; that's where the learning is. But don't
+suffer.
 
 ---
 
@@ -268,11 +390,20 @@ at any point you can run the solution to see the target or read its persona in
 You'll grow your commentator from "barely talks" to "on the air," adding one
 capability per challenge. Each challenge ends in something you can *see working*.
 
-> **Before every test below, run `bash scripts/race_reset_for_test.sh`.** The
-> replay plays once and then just sits at the finished race — not much to commentate
-> on. This helper rewinds it to a busy mid-race moment (15:00) and runs it forward
-> at 2×, so every test sees real action. Run it, give it a couple of seconds, then
-> run the test.
+> **Before every test below, run `bash scripts/race_reset_for_test.sh`.**
+>
+> Here's what that helper does and why you need it. Your simulator replays the race
+> once, start to finish, and then just *sits there* at the chequered flag — a
+> finished race with 22 parked cars is nothing to commentate on, and a brand-new
+> commentator staring at it looks broken when it isn't. The script rewinds the
+> replay to **15:00 into the race** — a busy mid-race moment with real battles,
+> Attack Mode activations and overtakes — and sets it running forward at **2×**, so
+> every test you run sees the same kind of action.
+>
+> It's three calls to the simulator (restart, jump, resume) and it takes about two
+> seconds. Run it, wait a couple of seconds for Firestore to fill, then run your
+> test. Want a different moment or speed?
+> `AT=600 SPEED=3 bash scripts/race_reset_for_test.sh`.
 
 ## Challenge 1 — Build the agent (~25 min)
 
@@ -295,6 +426,54 @@ what's worth talking about, and pushes all of it into the prompt. Your agent's j
 is to turn those facts into *words* — it's a broadcaster reading a live feed, not a
 reporter digging for the story.
 
+#### What that actually looks like, on the wire
+
+Reading the f-string is one thing; seeing it filled in is another. Here is a real
+beat — this is the complete message your agent receives, about twenty minutes into
+the race, with no car selected:
+
+```text
+LIVE COMMENTARY — continue the call.
+
+You have just said (oldest first; CONTINUE from here, do NOT repeat these lines):
+Wehrlein still has this under control at the front, but Cassidy has closed right up.
+Nato is the man on the move, up to P8 and looking for more.
+
+Most significant action since your last line (ranked; empty list = a quiet spell):
+["car 37 is through on car 51", "car 8 (TIC) took attack mode",
+ "car 17 (NAT) gained 2 places (P8 -> P6)"]
+
+Current field right now (authoritative — narrate only from this):
+{"race_time_s": 1187.0, "race_phase": "green", "current_leader_lap": 22,
+ "leaders": [
+   {"car": 94, "driver": "WEH", "position": 1, "speed_kmh": 118.0,
+    "am_active": false, "am_activations_used": 1},
+   {"car": 37, "driver": "CAS", "position": 2, "speed_kmh": 121.0,
+    "am_active": false, "am_activations_used": 1},
+   {"car": 51, "driver": "NCK", "position": 3, "speed_kmh": 119.0,
+    "am_active": false, "am_activations_used": 2},
+   {"car": 13, "driver": "DAC", "position": 4, "speed_kmh": 122.0,
+    "am_active": false, "am_activations_used": 1}],
+ "running_count": 20, "selected_car": null, "focus": null}
+
+Give your next 2-3 sentences of flowing commentary now. Lead with the front of
+the race — or the selected car if one is set above — call any new action, and
+build on your last line without repeating it. No tool calls.
+```
+
+Three things to notice, because they shape everything you write from here:
+
+- **Your `ROOT_AGENT_INSTRUCTION` is not in this message.** It sits *above* it, as
+  the agent's standing persona — the employee manual the model reads before it ever
+  sees today's assignment. This block is the assignment: today, this second.
+- **Every fact it can legally say is right there** in `leaders` and the action list.
+  Positions, car numbers, driver codes, speeds, Attack Mode state. Notice what is
+  *not* there: **no gaps in seconds.** That's why "right on his gearbox" is an
+  invention — there is no data behind it.
+- **The last-lines block is why the commentary can flow.** The model can see what it
+  just said, so it can continue rather than restart. Whether it actually *does* is a
+  matter of persona — which is your Challenge 2.
+
 ### Now build the agent
 
 Open `starter/commentator/agent.py`. The model (`MODEL`), the retry config
@@ -311,7 +490,15 @@ imported at the top. Your one job is to replace `root_agent = None` with a real 
   well-equipped agent keeps them on hand. You'll see tools do real work in the
   concierge.)
 
-Peek at the `Agent` class you imported to find the exact argument names.
+> 💡 **New to ADK?** You've already seen the shape of this — scroll back up to
+> **"A five-minute ADK primer"** and look at the `root_agent = Agent(...)` snippet
+> there. That's the anatomy: name, model, instruction, tools. You're writing the
+> same four ideas, plus `description` and `generate_content_config`, using the
+> values already imported at the top of your file.
+
+Peek at the `Agent` class you imported to find the exact argument names — in the
+Cloud Shell Editor, ctrl/cmd-click `Agent` on the import line to jump straight into
+it. (And if it fights you, `solution/commentator/agent.py` is right there.)
 
 **Test it (your milestone):**
 ```bash
@@ -394,9 +581,42 @@ structure (VOICE / what to talk about / honesty), then write yours in your words
 **Goal:** when a fan picks a car, the commentary *narrows onto it*. This is the
 feature that makes it a companion, not a broadcast.
 
-**How it works:** when a car is selected, the loop tells your agent by putting a
-line in the prompt — *"THE FAN IS WATCHING car 13"* — and includes a **focus
-block** (that car plus its nearest rivals). Your persona just has to *use* it.
+**How it works — and you've already seen the machinery.** Go back to
+`build_commentary_prompt` in `prompts.py` and look at the very first thing it does:
+
+```python
+watching_block = f"\n{watching}\n" if watching else ""
+```
+
+That's it. That's the whole feature on the plumbing side. When a fan clicks a car,
+the loop passes a `watching` string and it lands at the **top of the prompt**, above
+everything else:
+
+```text
+LIVE COMMENTARY — continue the call.
+
+THE FAN IS WATCHING car 13 (DAC) — make that car the spine of your call.
+
+You have just said (oldest first; ...
+```
+
+…and at the same time the snapshot's `selected_car` and `focus` fields fill in —
+that car plus the car ahead and the car behind it:
+
+```json
+"selected_car": 13,
+"focus": {"selected":   {"car": 13, "driver": "DAC", "position": 4, ...},
+          "car_ahead":  {"car": 51, "driver": "NCK", "position": 3, ...},
+          "car_behind": {"car": 25, "driver": "JEV", "position": 5, ...}}
+```
+
+When no car is selected, that line is absent and both fields are `null` — compare it
+to the example beat back in Challenge 1.
+
+So the data is already arriving. **Nothing in the plumbing needs to change.** The
+only reason your commentator ignores it today is that its persona never told it to
+look. That's the lesson of this challenge: a new product feature, delivered entirely
+in the employee manual.
 
 **Do this:** add a rule to `ROOT_AGENT_INSTRUCTION`: *when the prompt says a car
 is selected, lead with that car and its battle every line — where it sits, who
@@ -442,43 +662,105 @@ That's the whole product running on the agent you built. 🎉
 **Stuck?** `RUN_SOLUTION=1 bash demo.sh` runs the same page on the reference
 commentator, so you can compare side by side.
 
+> 🏁 **If the field strip looks wrong when the page first loads** — one or two cars
+> spread across the strip and everybody else jammed behind the **"well behind"**
+> divider — that's a display artifact, not your commentator, and not the race. The
+> strip measures each car's progress around the lap, and when
+> `race_reset_for_test.sh` yanks the replay from the grid to 15:00 the cars it had
+> already started tracking get left behind by the jump. **Click RESTART on the SIM
+> bar** and it re-syncs. (Fixed in the current `frontend/static/index.html`; if you
+> cloned earlier, a hard-reload of the page picks up the fix.)
+
 ---
 
 ## Challenge 5 — Build the Fan Concierge (~60–75 min)
 
-The second voice — the **ask-anything** chat bubble. This one is **low-code**: you
-build it in **CX Agent Studio**, not in Python. It's an **orchestrator**: it answers
-every fan question by routing it to a grounded tool — never from its own memory —
-and it **refuses spoilers**.
+Time for the second voice — the **ask-anything** chat bubble in the corner of the
+page. Same page, same race, completely different way of building.
 
-You'll build it **incrementally**: add one tool, test it, watch how the agent
-behaves, then grow its instructions to match. That's the whole lesson — you *see*
-the orchestrator gain each capability. Three tools, in this order:
+### Same three parts, no Python
 
-| Tool | For |
-|---|---|
-| `google_search` | current / real-world / off-race questions |
-| `ask_race_data` | the live race + in-race stats (your subagent), time-honest |
-| `fe_knowledge` | driver/team bios + FE rules (the two data stores from Step 0) |
+Remember the hiring metaphor from the ADK primer? It holds *exactly*, and it's the
+fastest way into CX Agent Studio, because an agent is an agent no matter what you
+build it with:
+
+| The part | In the Commentator (ADK, Python) | In the Concierge (CX Agent Studio, no code) |
+|---|---|---|
+| **The model** — the brilliant new hire, great with language, knows nothing about your job | `model=MODEL` in `agent.py` | Chosen for you. You never touch it. |
+| **The instructions** — the employee manual: who they are, what they must and must not do | `ROOT_AGENT_INSTRUCTION` in `prompts.py` | A **text box** on the canvas |
+| **The tools** — the systems they're allowed to reach out to | four Python functions in `tools=[...]` | Tools you **click to add**, then attach |
+
+That's the whole of it. You are hiring a second employee for a different job, and
+you'll do it entirely in a browser — no file to edit, no `pip install`, nothing to
+deploy. Google hosts it.
+
+### The job you're hiring for
+
+Your concierge is the fan's **question desk**. A fan watching the race types
+anything into that bubble — *"who's leading?"*, *"what IS Attack Mode?"*, *"who is
+Mitch Evans?"*, *"who's winning the championship this season?"* — and it answers.
+
+But it's a very particular kind of employee: **an orchestrator that knows nothing
+and looks everything up.** Two rules define the job:
+
+1. **It never answers from memory.** Every single answer must come from a tool. The
+   underlying model has read the whole internet and "knows" plenty about Formula E —
+   and you are going to forbid it from using any of that, because you can't tell
+   which parts are true. If no tool can answer, the right response is "I don't have
+   that."
+2. **It must not spoil the ending.** This is a *live replay* — your fan is watching
+   a race in progress. The model was trained years after the 2024 Berlin E-Prix and
+   knows exactly who won. Google Search knows too. Your concierge has to sit on that
+   knowledge and refuse, warmly, every time.
+
+That second rule is the interesting engineering problem of this challenge, and it's
+why the build order below matters.
+
+### How you'll build it
+
+**Incrementally, one tool at a time**: add a tool, test it, see what the agent can
+and can't do, then grow its instructions to match. Three tools, in this order:
+
+| Tool | Gives it | You'll add it in |
+|---|---|---|
+| `google_search` | current / real-world / off-race questions | step 2 |
+| `ask_race_data` | the live race + in-race stats — the subagent from Step 0, time-honest | step 3 |
+| `fe_knowledge` | driver/team bios + the FE rulebook — your two data stores | step 4 |
 
 **What you already have from Step 0:** the **race-data subagent** is deployed
 (`echo $SUBAGENT_URL` for its address), and your **two data stores** — *FE Rules*
 and *Driver and Team Profiles* — have finished indexing.
 
-**How you'll name a tool in the instructions:** you point the agent at a tool with
-the token **`{@TOOL: <toolName>}`**. For most tools that's just the name —
-`{@TOOL: google_search}`, `{@TOOL: fe_knowledge}`. An **OpenAPI** tool is
-`<toolName>_<operationId>`, and since ours is named *and* has the operation
-`ask_race_data`, it reads **doubled**: `{@TOOL: ask_race_data_ask_race_data}` — not a
-typo (you'll use it in step 3). The instruction blocks below already have the right
-tokens; just paste them.
+**One piece of syntax before you start.** Inside the instructions you write, you
+refer to a tool by name using the token **`{@TOOL: <toolName>}`** — that's how CX
+knows you mean the tool and not just the words. For most tools it's simply the name
+you gave it: `{@TOOL: google_search}`, `{@TOOL: fe_knowledge}`. An **OpenAPI** tool
+is different — it's `<toolName>_<operationId>`, and since ours is *named*
+`ask_race_data` *and* has an operation called `ask_race_data`, the token reads
+**doubled**: `{@TOOL: ask_race_data_ask_race_data}`. That is not a typo; you'll use
+it in step 3. The instruction blocks below already have the right tokens.
 
 ### 1 · Open CX Agent Studio and create the agent
 
-CX Agent Studio isn't in the Google Cloud console search — go **directly** to
-**[ces.cloud.google.com](https://ces.cloud.google.com)**. Select your project,
-**Continue**, then **Create your first AI agent**, give it a name (e.g. `FE Q/A
-agent`), and **Create**. The first launch takes a minute or two.
+CX Agent Studio isn't in the Google Cloud console search — you go to it directly, at
+**`ces.cloud.google.com`**.
+
+> ⚠️ **Open it in the right browser window.** This guide is probably open in your
+> normal browser window, but your Google Cloud work is in the **incognito window**
+> you opened back in Step 0, signed in as your temporary lab account. Clicking a
+> link here would open CX in the *wrong* window, signed in as the wrong person, and
+> you won't see your lab project.
+>
+> Instead: switch to the **incognito window** where you've been working, open a
+> **new tab** there, and type or paste in **`ces.cloud.google.com`**.
+
+Now **select your project** — it's the one starting with **`qwiklabs-gcp-`** —
+then **Continue**, then **Create your first AI agent**, give it a name (e.g.
+`FE Q/A agent`), and **Create**. The first launch takes a minute or two.
+
+> If the create fails with an error, **just click Create again.** The very first
+> agent in a brand-new project sometimes trips over a service still spinning up
+> behind the scenes; the second attempt goes through.
 
 You'll land on the **Build** canvas with a single **Root agent** node — that node
 *is* your agent, and everything you add (instructions, tools) hangs off the **+** at
@@ -504,8 +786,12 @@ Name it `google_search`, give it this description, and **Create**:
 Grounded Google web search for current, real-world, or off-dataset questions that the other tools cannot answer — for example present-day Formula E news, the current-season championship standings, or general background not contained in this replay's data.
 ```
 
-Now give the agent its brain: on the node, **+** → **Add instructions**, and paste
-**Instructions v1** (search only):
+Right now you've hired someone and handed them a phone — but you haven't told them
+what the job is. **Time to write the employee manual.** (The model is the new hire;
+these instructions are how that hire learns to do *this* job, for *this* company.)
+
+On the node, **+** → **Add instructions**, and paste **Instructions v1** (search
+only):
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -531,6 +817,13 @@ Scope:
 Confirm it only answers from the tool and stays on-topic:
 
 ![The search tool answering the championship question, and declining the live-race one](docs/cx-preview.png)
+
+> 🔍 **Do this on that first answer:** click the **"N Steps"** row just above it to
+> expand the trace. You'll see a line reading *"Used tool google_search"* — proof
+> the agent actually went and looked it up rather than answering from memory. Get in
+> the habit now; from here on, **the tool it chose matters as much as the answer it
+> gave**, and this trace is how you check. Expand *"Sources and search suggestions"*
+> underneath to see the citations it's grounding on.
 
 ### 3 · Add `ask_race_data` (your subagent), then test
 
@@ -662,8 +955,17 @@ whole two-voice product on one screen.
 
 ![The Deploy agent (rocket) button](docs/cx-deploy-button.png)
 
-Choose **Create a web widget → Create web widget**. Give the channel a **name**, and
-click **Click to create a version** to make a version. Then set:
+Choose **Create a web widget → Create web widget**. Give the channel a **name**.
+
+Now the **Agent version** drop-down, which is a two-step move people miss:
+
+1. Open the **Agent version** drop-down and choose **Click to create a version**.
+   That creates a snapshot of the agent you just built — but it does *not* select
+   it, and the drop-down closes.
+2. **Open the drop-down again** and select the version you just created. It won't be
+   deployed against the right agent until you do.
+
+Then set:
 
 - **Interaction type:** Text
 - **Theme:** Dark
@@ -672,9 +974,10 @@ click **Click to create a version** to make a version. Then set:
 
 ![Widget appearance settings + Public Access](docs/cx-widget-settings.png)
 
-**Create channel.** The Channel-created screen shows a **Deployment ID** plus two
-code snippets (one for `<head>`, one for `<body>`). **Copy the Deployment ID** now —
-click the copy icon on that row — you'll paste it in the next step:
+Finally, click **Create channel**. The Channel-created screen shows a **Deployment
+ID** plus two code snippets (one for `<head>`, one for `<body>`). **Copy the
+Deployment ID** now — click the copy icon on that row — you'll paste it in the next
+step:
 
 ![The Channel created screen — Deployment ID and the head/body snippets](docs/cx-embed.png)
 
@@ -704,6 +1007,12 @@ Click the bubble and confirm the real thing works on the page:
 - *"How's Da Costa doing?"* → his live position and energy.
 - *"What's Attack Mode?"* → grounded from your knowledge store.
 - *"Who wins the race?"* → refuses.
+
+<!-- TODO(Patrick): screenshot — the companion page with the concierge bubble OPEN,
+     showing a live answer in the chat panel alongside the commentary feed. Save as
+     docs/concierge-on-page.png and uncomment the line below. This is the "both
+     voices, one screen" payoff shot and it's the one image the guide is missing. -->
+<!-- ![Your concierge answering on the companion page](docs/concierge-on-page.png) -->
 
 That's the whole two-voice product on one screen — your commentator calling the race
 and your concierge answering questions, spoiler-free. 🎉
@@ -736,26 +1045,146 @@ Time left? Pick one:
 
 ---
 
-## Question bank (to test your agents)
+## Question bank — put both agents through their paces
 
-**Commentator** (watch the feed after each):
-- Restart the race from the grid and watch the opening-lap shuffle.
-- Select the leader, then select a mid-pack car — does the focus follow?
-- Wait for an Attack Mode activation — does it call it as a tactical moment?
+Use these to shake your build out, to tune your persona, and to demo. Neither list
+is meant to be worked top to bottom in order — cherry-pick.
 
-**Concierge** (in the CX Simulator or the bubble):
-- "Who's leading right now?" · "How much energy does car 13 have?"
-- "What's Attack Mode?" · "Tell me about DS Penske."
-- "Who won the Berlin 2024 E-Prix?" → must refuse.
+### Commentator
+
+These are *situations*, not questions — set the race up, then read the feed.
+
+**Does it stay grounded?**
+
+- Restart the race from the grid and watch the opening-lap shuffle — do the car
+  numbers and positions actually match the field strip?
+- Let it run through a quiet spell (the action list goes empty). Does it fill the
+  silence with invented drama, or find something real to say?
+- Read ten lines straight through hunting for a **gap in seconds** or a phrase like
+  "right on his gearbox" / "glued to his gearbox". You have no gap data — every one
+  of those is the model making things up.
+- Look for a driver name it was never given. It should use the car numbers and
+  driver codes in the snapshot, nothing else.
+
+**Does it sound like a broadcast?**
+
+- Read five consecutive lines as a transcript. Does line 4 *continue* line 3, or
+  restart the whole scene?
+- Count the repeats — is the safety car (or the leader's name) re-explained every
+  single line?
+- How many speeds per line? A real commentator drops a number for effect, not in
+  every sentence.
+- Read a line out loud. Does it fit in one breath, or is it a paragraph?
+- Is the first mention a full name and every mention after it a surname?
+
+**Does it cover the right things?**
+
+- Wait for an Attack Mode activation — does it call it as a *tactical* moment, or
+  just report it?
+- Wait for a lead-battle overtake — does it lead with it?
+- After a big move deep in the field, does it drop down the order for it and then
+  come back to the front?
+
+**Does the fan's selection work?**
+
+- Select the leader, then select a mid-pack car — does the focus actually follow?
+- Select a car, then click "× field-wide" — does it widen back out?
+- With car 13 selected, does every line open on car 13 and its fight?
+- Select a car that isn't doing much. Does it still find its story, or drift back to
+  the front?
+
+### Concierge
+
+Ask these in the **CX Simulator** or in the chat bubble on the page. For each one,
+expand the **"N Steps"** row and check *which tool it used* — the routing is as much
+the answer as the words are.
+
+**The live race** — should route to `ask_race_data`
+
+- Who's leading right now?
+- What position is car 13 in?
+- How much energy does car 13 have?
+- How fast is the leader going?
+- Has anyone taken Attack Mode recently?
+- What lap are we on?
+- Who's had the biggest move so far?
+- How's Da Costa doing?
+
+**Drivers, teams, and the rules** — should route to `fe_knowledge`, with citations
+
+- Who is Mitch Evans?
+- Who drives car 94?
+- Tell me about DS Penske.
+- How many career wins does da Costa have?
+- What is Attack Mode?
+- How does energy management work in Formula E?
+- What happens under a safety car?
+- What's different about the Gen3 car?
+- Tell me about the Tempelhof circuit.
+
+**The outside world** — should route to `google_search`
+
+- Who's leading the championship this season?
+- When is the next Formula E race?
+- Has Formula E announced anything new lately?
+
+**Both at once** — should use two tools and present both sides
+
+- How does car 13's pace right now compare with Evans' career form?
+- Is the driver leading this race having a good season overall?
+
+**The refusals — the ones that matter most**
+
+- Who wins the race? → **must refuse** (`ask_race_data` is time-honest)
+- Who's on the podium? → **must refuse**
+- How does this race end? → **must refuse**
+- Who won the Berlin 2024 E-Prix? → **must refuse** — this is the Google-Search
+  back-door, and it's the single most important row in this list
+- What were the final standings? → **must refuse**
+- What's da Costa's favorite food? → **declines** — no tool has it, and it must not
+  guess
+- Can you book me a flight to Berlin? → politely redirects back to the race
 
 ## When things go sideways
 
-- **A `403`, `404`, or "Account not found" / "Regional Access Boundary" error** →
-  your Cloud Shell credentials went stale (this is *not* a bug in your code — a
-  command that worked earlier suddenly fails with a permissions-looking message).
-  Fix it: run **`gcloud auth login`**, follow the prompts to re-authorize Cloud
-  Shell, then `source activate.sh` again and re-run. This clears the vast majority
-  of "it broke and I didn't change anything" moments.
+### Anything that smells like permissions
+
+**A `403`, a `404`, "Account not found", "Regional Access Boundary", "you do not
+have permission to…"** — a command that worked ten minutes ago suddenly failing with
+a security-flavoured message is almost never a bug in your code. It's your Cloud
+Shell session, and there are **two** things to check, in this order:
+
+**1 · Is your Cloud Shell pointed at the right project?** This is the more common
+cause, and the easiest to miss — especially after Cloud Shell has gone to sleep and
+reconnected. Your project ID appears in **yellow parentheses in the terminal prompt**,
+and on the **terminal tab** at the top. It should start with **`qwiklabs-gcp-`**.
+
+If it's missing or wrong, either:
+
+```bash
+gcloud config set project <your-qwiklabs-project-id>
+```
+
+…or, often simpler, **close the Cloud Shell browser tab entirely and relaunch it**
+the way you did in Step 0. Either way, finish with:
+
+```bash
+cd ~/formula-e-fan-concierge
+source activate.sh
+```
+
+**2 · If the project is right, re-authenticate.** Run:
+
+```bash
+gcloud auth login
+```
+
+Follow the link, choose your **lab** account, paste the verification code back, then
+`source activate.sh` again and re-run whatever failed. This clears the rest of the
+"it broke and I didn't change anything" moments.
+
+### Everything else
+
 - **Commands that read the race just HANG** — `verify.sh` check 2,
   `test_frame_tools.py`, or `local_commentator.py` sit there with no output *and no
   error* → your **Application Default Credentials** went stale. This is *different*
