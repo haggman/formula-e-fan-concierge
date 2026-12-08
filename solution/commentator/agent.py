@@ -31,11 +31,21 @@ from solution.commentator.tools.frame_tools import (
     get_field_am_status,
 )
 
-MODEL = os.environ.get("FE_MODEL", "gemini-3.5-flash")
+MODEL = os.environ.get("FE_MODEL", "gemini-4-hydrogen")
+
+# gemini-4-hydrogen thinks at HIGH unless told otherwise. That is right for hard
+# reasoning and too slow for live play-by-play, so we pin the level. FE_THINKING_LEVEL
+# takes low | medium | high | xhigh; "default" hands the choice back to the model.
+_THINKING_LEVEL = os.environ.get("FE_THINKING_LEVEL", "low").strip().upper()
+THINKING_CONFIG = (
+    types.ThinkingConfig(thinking_level=_THINKING_LEVEL)
+    if _THINKING_LEVEL not in ("", "DEFAULT") else None
+)
 
 # Retry/backoff config (the loop owns higher-level retry semantics; fail fast
 # per LLM step).
 shared_config = types.GenerateContentConfig(
+    thinking_config=THINKING_CONFIG,
     http_options=types.HttpOptions(
         api_version="v1",
         headers={"X-Vertex-AI-LLM-Request-Type": "shared"},

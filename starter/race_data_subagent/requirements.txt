@@ -12,6 +12,8 @@ google-cloud-firestore>=2.16.0
 # IMPORTANT: ToolboxToolset requires the [toolbox] extra (pulls toolbox-adk) —
 # [a2a] alone is NOT enough (you'll get "ToolboxToolset requires 'toolbox-adk'").
 # [a2a] pulls the A2A extras for to_a2a(); toolbox-core is the underlying client.
-google-adk[a2a,toolbox]>=1.29.0
-toolbox-core>=0.1.0
-google-cloud-aiplatform>=1.144.0
+# ADK 2.x + google-genai 3.3+ (the Gemini 4 floor). google-cloud-aiplatform
+# is gone: nothing here imports it, and it caps google-genai below 3.
+google-adk[a2a,toolbox]>=2.16,<3
+google-genai>=3.3.0
+toolbox-core>=1.4,<2

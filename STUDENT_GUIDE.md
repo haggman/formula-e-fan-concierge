@@ -333,7 +333,7 @@ from google.adk.agents import Agent
 
 root_agent = Agent(
     name="commentator",
-    model="gemini-3.5-flash",
+    model="gemini-4-hydrogen",
     instruction="<the personality + rules you write>",   # the "employee manual" — your main job
     tools=[...],                                          # the systems the agent may call
 )
@@ -1035,8 +1035,8 @@ Time left? Pick one:
 - **Ship the page to a real URL (advanced).** Cloud Shell's Web Preview is just for
   you. To put the companion page on a public **Cloud Run** URL, run
   `bash deploy/deploy_frontend.sh` — it builds the image, grants the service Firestore
-  + Vertex access, and deploys it in **local mode** (your commentator runs inside the
-  container — no Agent Engine needed). Ship *your* build with
+  + Gemini Platform access, and deploys it in **local mode** (your commentator runs inside the
+  container — no Agent Runtime needed). Ship *your* build with
   `DEPLOY_AGENT_PACKAGE=starter.commentator bash deploy/deploy_frontend.sh`, or leave
   the default reference. Your embedded concierge rides along, since it's baked into
   `index.html`. Read the script header for *why* the `--min-instances=1
@@ -1188,7 +1188,7 @@ Follow the link, choose your **lab** account, paste the verification code back, 
 - **Commands that read the race just HANG** — `verify.sh` check 2,
   `test_frame_tools.py`, or `local_commentator.py` sit there with no output *and no
   error* → your **Application Default Credentials** went stale. This is *different*
-  from the `gcloud auth login` above: the Python clients (Firestore, Vertex) use
+  from the `gcloud auth login` above: the Python clients (Firestore, Gemini Platform) use
   **ADC**, not the CLI login, so the CLI fix doesn't touch it. Fix:
   **`gcloud auth application-default login`**, then `source activate.sh` and retry.
   (`activate.sh` now warns you at the top if it detects this.)
@@ -1197,7 +1197,7 @@ Follow the link, choose your **lab** account, paste the verification code back, 
   `Done. {...}` line, it tells you which of two things is happening:
   - `{'empty': N}` (the model returned nothing) → almost always the **model isn't
     available** in your project. Switch it:
-    `export FE_MODEL=gemini-2.5-flash GOOGLE_CLOUD_LOCATION=us-central1` and re-run.
+    `export FE_MODEL=gemini-3.8-flash` and re-run.
     (Also try running the reference — `AGENT_PACKAGE=solution.commentator python
     scripts/local_commentator.py` — if *it's* silent too, it's your environment,
     not your code.)
@@ -1214,7 +1214,8 @@ Follow the link, choose your **lab** account, paste the verification code back, 
 - **It invents seconds or says "on his gearbox"** → tighten the honesty rule in
   your persona (positions only).
 - **Model "429 / resource exhausted"** → try
-  `export FE_MODEL=gemini-2.5-flash GOOGLE_CLOUD_LOCATION=us-central1` and re-run.
+  `export FE_MODEL=gemini-3.8-flash` and re-run (a different capacity pool on the
+  same `global` endpoint). Still throttled? Add `export GOOGLE_CLOUD_LOCATION=us`.
 - **The concierge bubble won't load** → give it a few seconds (the SDK loads from
   Google); confirm the deployment's **Public Access** is on.
 

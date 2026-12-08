@@ -166,9 +166,10 @@ staged the map shows a "run the notebook" hint — the rest of the page works re
   in the race-data subagent).
 - **AGENT_PACKAGE seam** picks the build: `starter.commentator` (default) or
   `solution.commentator`. Same loop, same tools, the student's persona drives it.
-- **Model:** `FE_MODEL` (default `gemini-3.5-flash`); under sustained 429s, a GA
-  model on a regional endpoint is the escape (`export FE_MODEL=gemini-2.5-flash
-  GOOGLE_CLOUD_LOCATION=us-central1`).
+- **Model:** `FE_MODEL` (default `gemini-4-hydrogen`, thinking level pinned to low
+  by `FE_THINKING_LEVEL`); under sustained 429s the escape is another model on the
+  same `global` endpoint (`export FE_MODEL=gemini-3.8-flash`), then the US
+  multi-region endpoint (`export GOOGLE_CLOUD_LOCATION=us`).
 - **Pace it for a busy stretch:** to demo a dramatic moment, `/jump` to a lap and
   let it **play forward** (don't pause) so events flow from there; a frozen race
   produces no triggers.

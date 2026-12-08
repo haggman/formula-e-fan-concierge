@@ -28,6 +28,10 @@ VENV_DIR="${REPO_ROOT}/.venv"
 
 if [[ ! -d "$VENV_DIR" ]]; then
     echo ">>> Creating virtual environment at $VENV_DIR"
+    if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)'; then
+        echo "ERROR: $(python3 --version 2>&1) found, but this repo needs Python 3.11 or newer." >&2
+        return 1 2>/dev/null || exit 1
+    fi
     python3 -m venv "$VENV_DIR"
 fi
 
@@ -55,13 +59,13 @@ if [[ -f "$REQ_FILE" ]]; then
     fi
 fi
 
-# --- Vertex AI / ADK ---
+# --- Gemini Platform / ADK ---
 export GOOGLE_GENAI_USE_VERTEXAI=1
 export GOOGLE_CLOUD_PROJECT="$PROJECT_ID"
 export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
 
 # --- Credential preflight (Application Default Credentials) ---
-# The Python clients (Firestore, Vertex) authenticate via ADC, NOT the gcloud CLI
+# The Python clients (Firestore, Gemini Platform) authenticate via ADC, NOT the gcloud CLI
 # login. In lab projects ADC can go stale, and then EVERY Firestore read HANGS
 # silently — verify.sh check 2, scripts/test_frame_tools.py, and
 # scripts/local_commentator.py all just sit there with no output and no error.
@@ -70,7 +74,7 @@ export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
 if ! timeout 8 gcloud auth application-default print-access-token >/dev/null 2>&1; then
     echo ""
     echo "  ⚠️  Application Default Credentials look stale or unavailable."
-    echo "      Python clients (Firestore/Vertex) will HANG on reads until you fix this."
+    echo "      Python clients (Firestore/Gemini Platform) will HANG on reads until you fix this."
     echo "      Run:  gcloud auth application-default login"
     echo "      then: source activate.sh"
     echo ""

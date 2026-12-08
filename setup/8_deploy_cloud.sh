@@ -9,13 +9,13 @@
 # the companion page on a real public URL — e.g. for the opening demo.
 #
 # It deploys in LOCAL mode: the commentator runs IN-PROCESS in the container (no
-# Agent Engine). All the detail — the load-bearing --min-instances=1 /
+# Agent Runtime). All the detail — the load-bearing --min-instances=1 /
 # --no-cpu-throttling settings, the IAM grants, the local-mode env — lives in
 # deploy/deploy_frontend.sh; this is just a friendly wrapper for it.
 #
-# (The old Challenge-2 path here also deployed the agent to Vertex AI Agent Engine
+# (The old Challenge-2 path here also deployed the agent to Agent Runtime
 # via deploy/deploy_agent_engine.sh and ran the frontend in engine mode. This lab
-# doesn't use Agent Engine — the UI runs the agent itself — so that step is gone.)
+# doesn't use Agent Runtime — the UI runs the agent itself — so that step is gone.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source setup/_lib.sh

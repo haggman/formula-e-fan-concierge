@@ -17,7 +17,7 @@ ingests from. The generated profiles are build artifacts and are not committed h
   Cross-checked against the FIA regulations (see `rules/README.md`).
 - **`build_profiles.ipynb`** — Colab Enterprise notebook that **generates** the driver +
   team profiles. It reads the FE entry list + career stats from `gs://class-demo/...`
-  **read-only**, uses Vertex AI Gemini to write several-paragraph profiles **grounded in
+  **read-only**, uses Gemini on Gemini Platform to write several-paragraph profiles **grounded in
   the structured stats** (so car numbers, short codes, teams, and career figures match the
   dataset and nothing is invented), and writes **new** artifacts back to the shared
   `class-demo` bucket under a new `formula-e/grounding/` prefix — `driver_profiles.parquet`,

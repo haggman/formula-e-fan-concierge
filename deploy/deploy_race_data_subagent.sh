@@ -11,10 +11,10 @@
 #   3. builds the image via Cloud Build (repo-root context; see cloudbuild.yaml),
 #   4. deploys private (--no-allow-unauthenticated) with --min-instances=1 — the
 #      concierge is called interactively from CX during the event, and a scale-to-zero
-#      cold start (image pull + ADK/Vertex init) makes the FIRST fan question take
+#      cold start (image pull + ADK/Gemini Platform init) makes the FIRST fan question take
 #      tens of seconds, which reads as "the tool is broken",
 #   5. grants run.invoker to the CES service agent (so CX can invoke it),
-#   6. grants the runtime SA Firestore + Vertex access (for live "now" + the LLM),
+#   6. grants the runtime SA Firestore + Gemini Platform access (for live "now" + the LLM),
 #   7. prints SERVICE_URL.
 # Idempotent: safe to rerun. Same retry-on-propagation discipline as
 # deploy/deploy_toolbox.sh.
@@ -24,7 +24,7 @@
 #   DETERMINISTIC     1 (default; no LLM/Toolbox/creds needed — first-light wire)
 #                     0 (the real subagent: Firestore "now" + BigQuery "then")
 #   REGION            us-central1 (default)
-#   FE_MODEL          gemini-3.5-flash (default)
+#   FE_MODEL          gemini-4-hydrogen (default)
 #   FE_STUB_RACE_TIME_S  900 (canned moment used when the data plane isn't up)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,9 +34,9 @@ REGION="${REGION:-us-central1}"
 SERVICE="${SERVICE:-race-data-subagent}"
 RACE_ID="${RACE_ID:-berlin_2024_r10}"
 DETERMINISTIC="${DETERMINISTIC:-1}"
-FE_MODEL="${FE_MODEL:-gemini-3.5-flash}"
+FE_MODEL="${FE_MODEL:-gemini-4-hydrogen}"
 FE_STUB_RACE_TIME_S="${FE_STUB_RACE_TIME_S:-900}"
-# Vertex location for the model — DISTINCT from the Cloud Run deploy REGION.
+# Gemini Platform location for the model — DISTINCT from the Cloud Run deploy REGION.
 # Newer Gemini models are served from the 'global' endpoint (this is what
 # activate.sh uses); pointing it at the Cloud Run region
 # (e.g. us-central1) 404s the model and only shows up in LLM mode. Override with
@@ -146,11 +146,11 @@ if [[ "$granted" != "1" ]]; then
     echo "      (it creates the service agent), then rerun this script." >&2
 fi
 
-# --- 6. Runtime SA: Firestore "now" + Vertex (for LLM mode) ---
+# --- 6. Runtime SA: Firestore "now" + Gemini Platform (for LLM mode) ---
 RUNTIME_SA="$(gcloud run services describe "$SERVICE" --region "$REGION" \
     --format='value(spec.template.spec.serviceAccountName)' 2>/dev/null || true)"
 [[ -z "$RUNTIME_SA" ]] && RUNTIME_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
-echo ">>> Granting the runtime SA (${RUNTIME_SA}) Firestore + Vertex access..."
+echo ">>> Granting the runtime SA (${RUNTIME_SA}) Firestore + Gemini Platform access..."
 for role in roles/datastore.user roles/aiplatform.user; do
     gcloud projects add-iam-policy-binding "$PROJECT_ID" \
         --member="serviceAccount:${RUNTIME_SA}" \

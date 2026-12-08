@@ -36,9 +36,9 @@ Budget ~10–20 min on a fresh project (Firestore index builds are the variable)
 ## 2. Deploy the subagent — DETERMINISTIC first-light (proves the wire, no LLM)
 
 Deterministic mode answers without the model/Toolbox/creds, so it proves the CX →
-OpenAPI wire and the future-refusal even before Vertex is exercised. It also
+OpenAPI wire and the future-refusal even before Gemini Platform is exercised. It also
 grants `run.invoker` to the CES service agent and the runtime SA's Firestore +
-Vertex roles, so flipping to the real agent later is just a redeploy.
+Gemini Platform roles, so flipping to the real agent later is just a redeploy.
 
 ```bash
 DETERMINISTIC=1 bash setup/7_deploy_subagent.sh   # numbered wrapper for deploy/deploy_race_data_subagent.sh

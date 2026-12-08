@@ -9,17 +9,21 @@ google-cloud-bigquery>=3.27
 google-cloud-storage>=2.18
 
 # --- Toolbox client SDK (chunks 3, 6) ---
-# Strict pin: must match server protocol surface.
-toolbox-core==1.1.0
+# Tracks the release that google-adk's [toolbox] extra resolves (toolbox-adk
+# pins the matching toolbox-core); the scripts import toolbox_core directly.
+toolbox-core>=1.4,<2
 
 # --- Agent state (chunk 5) ---
 pydantic>=2.5,<3
 google-cloud-firestore>=2.19
 
-# --- ADK + Agent Engine (chunks 6, 12) ---
-# Strict pin: ADK agent definition API changed in 1.x.
-google-adk[toolbox]>=1.0,<2
-google-cloud-aiplatform[adk,agent_engines]>=1.70
+# --- ADK + Gemini (chunks 6, 12) ---
+# ADK 2.x (needs Python 3.11+). The Gemini 4 models need google-genai 3.3+,
+# and ADK 1.x caps google-genai below 3, so the two move together.
+# (google-cloud-aiplatform is gone: nothing here imports it, and every
+# release of it caps google-genai below 3.)
+google-adk[a2a,toolbox]>=2.16,<3
+google-genai>=3.3.0
 
 # --- Frontend (chunk 9) ---
 fastapi>=0.115

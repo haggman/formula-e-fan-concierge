@@ -151,7 +151,7 @@ def get_state_client() -> StateClient:
     global _singleton
     if _singleton is None:
         # NEW
-        # On Vertex AI Agent Engine, GOOGLE_CLOUD_PROJECT arrives as the
+        # On Agent Runtime, GOOGLE_CLOUD_PROJECT arrives as the
         # project NUMBER (e.g. 83898679865). Firestore rejects number-
         # addressed database paths with a misleading 404 "database (default)
         # does not exist". PROJECT_ID is always the ID — baked into the

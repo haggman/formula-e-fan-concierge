@@ -56,7 +56,7 @@ CX Agent Studio  ──OpenAPI tool (POST /ask_race_data, Service Agent ID Token
 - Why OpenAPI (not MCP or A2A/registry): CX has no A2A/Agent-Registry tool type, and Agent
   Engine can't serve a custom OpenAPI path; MCP-on-Cloud-Run works but adds no payoff over
   plain OpenAPI for a student lab. Full reasoning + evidence in `spec/cx_integration_spike.md`.
-- **Optional showcase:** also deploy to Agent Engine (auto-registers in Agent Registry) and/or
+- **Optional showcase:** also deploy to Agent Runtime (auto-registers in Agent Registry) and/or
   expose an A2A door (`to_a2a(root_agent)`, ~1 line). Off the critical path.
 
 ## Serving layer (the "which app.py" decision)
@@ -70,7 +70,7 @@ CX Agent Studio  ──OpenAPI tool (POST /ask_race_data, Service Agent ID Token
   the spec wording, literally.
 - **`DETERMINISTIC=1` (first-light, default):** the app is a plain FastAPI
   instance and `POST /ask_race_data` answers deterministically (read "now",
-  refuse the future, echo the bridged wall time) — **no google-adk, no Vertex,
+  refuse the future, echo the bridged wall time) — **no google-adk, no Gemini Platform,
   no Toolbox needed.** It proves the CX → OpenAPI wire and the future-refusal on
   a fresh project before any creds, and it's what the local harness exercises.
 
@@ -112,7 +112,7 @@ are in `deploy/RUNBOOK_race_data_subagent.md`; CX UI wiring in
 - `tools/now_tools.py` — field-wide Firestore "now" lookups (any car) + `read_now`/`is_future_question` for the deterministic path.
 - `app.py` — the Cloud Run service: `get_fast_api_app()` (LLM) / plain FastAPI (deterministic) + the single `POST /ask_race_data`.
 - `openapi_ask_race_data.yaml` — the trimmed single-operation schema to paste into the CX OpenAPI tool.
-- `requirements.txt` — service deps (FastAPI, firestore, `google-adk[a2a]`, `toolbox-core`, aiplatform).
+- `requirements.txt` — service deps (FastAPI, firestore, `google-adk[a2a,toolbox]`, `google-genai`, `toolbox-core`).
 - `Dockerfile` + `cloudbuild.yaml` — repo-root-context build (needs `shared/`); `PKG_DIR` selects starter/solution.
 - `KNOWN_FIXES.md` — gotchas (superseded `mcp_server.py`, per-request session id, PROJECT_ID 404, layout, …).
 - Deploy: `deploy/deploy_race_data_subagent.sh`; verify: `scripts/verify_subagent_local.py` + `deploy/RUNBOOK_race_data_subagent.md`.

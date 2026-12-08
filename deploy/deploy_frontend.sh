@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy the companion-page frontend to Cloud Run (LOCAL mode — commentator
-# runs in-process, no Agent Engine needed).
+# runs in-process, no Agent Runtime needed).
 #
 # WHERE: Cloud Shell (Qwiklabs student account), repo root, venv active
 # WHAT:  bash deploy/deploy_frontend.sh
@@ -43,8 +43,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPLOY_AGENT_PACKAGE="${DEPLOY_AGENT_PACKAGE:-solution.commentator}"
 
 # This deploys in LOCAL mode: the commentator runs in-process inside the container
-# (InMemoryRunner, exactly like demo.sh) — no Agent Engine required. The container's
-# service account calls Vertex directly, so it needs aiplatform.user (granted below).
+# (InMemoryRunner, exactly like demo.sh) — no Agent Runtime required. The container's
+# service account calls Gemini Platform directly, so it needs aiplatform.user (granted below).
 
 # --- The simulator (for the SIM control bar proxy) ---
 # REQUIRED: an empty SIM_URL gets baked into the service env and every
@@ -113,7 +113,7 @@ fi
 
 # --- IAM grants ---
 # datastore.user  — Firestore reads (state poller + commentator loop)
-# aiplatform.user — call Vertex/Gemini in-process (local mode)
+# aiplatform.user — call Gemini Platform in-process (local mode)
 # (TTS for the LIVE AUDIO toggle needs no IAM role — the API alone is enough.)
 echo ">>> Granting roles..."
 for role in roles/datastore.user roles/aiplatform.user; do

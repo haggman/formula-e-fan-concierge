@@ -22,7 +22,7 @@ Sketch (fill in — see solution/race_data_subagent/agent.py):
 
     root_agent = Agent(
         name="race_data_subagent",
-        model=os.environ.get("FE_MODEL", "gemini-3.5-flash"),
+        model=os.environ.get("FE_MODEL", "gemini-4-hydrogen"),
         description=ROOT_AGENT_DESCRIPTION,
         instruction=ROOT_AGENT_INSTRUCTION,
         tools=[get_field_now, get_car_now, get_recent_events, toolbox_tools],

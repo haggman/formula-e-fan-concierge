@@ -10,7 +10,7 @@ checks, live E2E, tuning — live in `deploy/RUNBOOK_commentator.md`.
 cd ~/formula-e-fan-concierge                 # your clone
 git pull                                     # pick up any pushed changes
 export AGENT_PACKAGE=solution.commentator    # the reference commentator
-source activate.sh                           # venv + project + Vertex env
+source activate.sh                           # venv + project + Gemini Platform env
 export SIM_URL="$(gcloud run services describe fe-simulator --region "$REGION" --format='value(status.url)')"
 uvicorn frontend.main:app --host 0.0.0.0 --port 8080
 ```
@@ -42,8 +42,8 @@ That's the whole daily loop: activate → uvicorn → RESTART in the UI.
   SIM bar. If still nothing, the data plane is down — rebuild it: `bash setup/all.sh`.
 - **Commentary stuck on one car** in field-wide → reload the page (that clears the
   server-side selection).
-- **Quota 429s** → `export FE_MODEL=gemini-2.5-flash GOOGLE_CLOUD_LOCATION=us-central1`,
-  re-source `activate.sh`, relaunch.
+- **Quota 429s** → `export FE_MODEL=gemini-3.8-flash` (then, if still throttled,
+  `export GOOGLE_CLOUD_LOCATION=us`), re-source `activate.sh`, relaunch.
 
 ## Test without a browser
 

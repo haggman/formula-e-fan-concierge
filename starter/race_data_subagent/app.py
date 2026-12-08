@@ -3,14 +3,14 @@
 Decided in the CX integration spike (spec/cx_integration_spike.md) and validated
 live 2026-06-19: the ADK agent runs on Cloud Run and serves its own clean
 OpenAPI operation — CX's OpenAPI tool calls POST /ask_race_data directly. There
-is NO separate wrapper/facade. (Agent Engine cannot expose a custom OpenAPI
+is NO separate wrapper/facade. (Agent Runtime cannot expose a custom OpenAPI
 path; A2A/Agent Registry aren't consumable by CX today. See the spec.)
 
 Two modes, chosen by the DETERMINISTIC env var:
 
   DETERMINISTIC=1 (first-light, default) — POST /ask_race_data answers
       deterministically: read "now", refuse a future/spoiler question, else echo
-      the computed race_wall_time_ns. NO LLM, NO Vertex creds, NO Toolbox needed
+      the computed race_wall_time_ns. NO LLM, NO Gemini Platform creds, NO Toolbox needed
       — a reliable wire + time-honesty test, and the path the local verification
       harness exercises. The app is a plain FastAPI instance.
 
@@ -124,7 +124,7 @@ def deterministic_answer(question: str) -> dict:
 
 # ---------------------------------------------------------------------------
 # Build `app`. In LLM mode it IS get_fast_api_app(); in deterministic mode it's
-# a plain FastAPI instance (so first-light needs no google-adk / Vertex / Toolbox).
+# a plain FastAPI instance (so first-light needs no google-adk / Gemini Platform / Toolbox).
 # ---------------------------------------------------------------------------
 if DETERMINISTIC:
     app = FastAPI(

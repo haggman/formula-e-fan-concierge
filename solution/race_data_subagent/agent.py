@@ -34,7 +34,16 @@ from google.genai import types
 from .prompts import ROOT_AGENT_DESCRIPTION, ROOT_AGENT_INSTRUCTION
 from .tools.now_tools import get_car_now, get_field_now, get_recent_events
 
-MODEL = os.environ.get("FE_MODEL", "gemini-3.5-flash")
+MODEL = os.environ.get("FE_MODEL", "gemini-4-hydrogen")
+
+# gemini-4-hydrogen thinks at HIGH unless told otherwise. That is right for hard
+# reasoning and too slow for a fan waiting on a chat answer, so we pin the level. FE_THINKING_LEVEL
+# takes low | medium | high | xhigh; "default" hands the choice back to the model.
+_THINKING_LEVEL = os.environ.get("FE_THINKING_LEVEL", "medium").strip().upper()
+THINKING_CONFIG = (
+    types.ThinkingConfig(thinking_level=_THINKING_LEVEL)
+    if _THINKING_LEVEL not in ("", "DEFAULT") else None
+)
 
 TOOLBOX_URL = os.environ.get("TOOLBOX_URL")
 if not TOOLBOX_URL:
@@ -54,6 +63,7 @@ toolbox_tools = ToolboxToolset(
 # Match the commentator's resilient generate config: shared-quota header + a
 # bounded retry on the transient 4xx/5xx the live lab occasionally throws.
 shared_config = types.GenerateContentConfig(
+    thinking_config=THINKING_CONFIG,
     http_options=types.HttpOptions(
         api_version="v1",
         headers={"X-Vertex-AI-LLM-Request-Type": "shared"},
