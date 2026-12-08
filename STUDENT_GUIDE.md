@@ -763,8 +763,8 @@ then **Continue**, then **Create your first AI agent**, give it a name (e.g.
 > behind the scenes; the second attempt goes through.
 
 You'll land on the **Build** canvas with a single **Root agent** node — that node
-*is* your agent, and everything you add (instructions, tools) hangs off the **+** at
-the top of it:
+*is* your agent, and everything you add lives in the rows on it (**Instructions**,
+`Tools`, and the rest):
 
 ![The fresh Root agent node in CX Agent Studio](docs/cx-agent-node.png)
 
@@ -774,11 +774,11 @@ next.)
 
 ### 2 · Add `google_search`, then test
 
-On the Root agent node, click the **+** at the top → **Add tool**. In the **Add
+On the Root agent node, expand the `Tools` group and click **+** to add a new tool. In the **Add
 tool** dialog, click the **+** (top-right) to add a *new* tool, and choose **Google
 Search**:
 
-![The Add tool dialog — the + at the top-right adds a new tool](docs/cx-add-tool.png)
+![The Tools group on the Root agent node — the + adds a tool](docs/cx-add-tool.png)
 
 Name it `google_search`, give it this description, and **Create**:
 
@@ -790,8 +790,8 @@ Right now you've hired someone and handed them a phone — but you haven't told 
 what the job is. **Time to write the employee manual.** (The model is the new hire;
 these instructions are how that hire learns to do *this* job, for *this* company.)
 
-On the node, **+** → **Add instructions**, and paste **Instructions v1** (search
-only):
+On the node, click **Instructions**, paste **Instructions v1** (search
+only), then click **Create**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -828,7 +828,7 @@ Confirm it only answers from the tool and stays on-topic:
 ### 3 · Add `ask_race_data` (your subagent), then test
 
 This wires the concierge to the subagent from Step 0. Same pattern as before: on the
-node, **+** → **Add tool** → the **+** in the dialog → this time choose **OpenAPI**.
+node, `Tools` → **+** → the **+** in the dialog → this time choose **OpenAPI**.
 
 1. **Name:** `ask_race_data`.
 2. **Description:**
@@ -848,7 +848,7 @@ node, **+** → **Add tool** → the **+** in the dialog → this time choose **
    `bash setup/7_deploy_subagent.sh`.)
 
 Now update the brain: click the agent's **Instructions** and replace them with **v2**
-(adds the live race + spoiler protection):
+(adds the live race + spoiler protection), then click **Save**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -878,7 +878,7 @@ lines close the Google-Search spoiler back-door). Watch which tool each call use
 
 ### 4 · Add `fe_knowledge` (the data stores), then test
 
-Same pattern once more: on the node, **+** → **Add tool** → the **+** in the dialog →
+Same pattern once more: on the node, `Tools` → **+** → the **+** in the dialog →
 find and choose **Data store**. Name it `fe_knowledge`, description:
 
 ```text
@@ -888,7 +888,8 @@ Formula E knowledge base. Driver and team profiles (who they are, careers, natio
 **Connect BOTH** stores — *FE Rules* and *Driver and Team Profiles* — to this one
 tool, then **Create**.
 
-Now click the agent's **Instructions** and replace them with the **final v3**:
+Now click the agent's **Instructions**, replace them with the **final v3**, then click
+**Save**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.

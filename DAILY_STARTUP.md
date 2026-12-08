@@ -48,8 +48,8 @@ That's the whole daily loop: activate → uvicorn → RESTART in the UI.
 ## Test without a browser
 
 ```bash
-python scripts/local_commentator.py --duration 180 --verbose     # whole field
-python scripts/local_commentator.py --select 13 --verbose        # follow car 13
+python scripts/local_commentator.py --duration 180     # whole field
+python scripts/local_commentator.py --select 13        # follow car 13
 ```
 
 (Or `python scripts/verify_commentator_offline.py` for the no-GCP logic check.)

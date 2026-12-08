@@ -37,7 +37,7 @@ The three grounded sources we'll wire in:
 ## Step 1 — Create the two data stores (do this FIRST; don't attach yet)
 
 On the **AI Applications** page → **Data Stores → + Create data store** (or later, inline
-from CX **+ Tool → Data store → create new**). Make **two** stores — separate indexes keep
+from CX: Root agent node → `Tools` → **+** → the **+** in the dialog → **Data store** → create new). Make **two** stores — separate indexes keep
 retrieval precise (bios vs rules).
 
 **Store A — FE Rules**
@@ -58,14 +58,11 @@ retrieval precise (bios vs rules).
 
 ---
 
-## Step 2 — Create the agent + set its Goal
+## Step 2 — Create the agent
 
 In **CX Agent Studio** (`ces.cloud.google.com`) → select the project → create an agent
-(the **Root agent**). Paste this into its **Goal**:
-
-```text
-You are the Race-Day Companion, a friendly Formula E concierge for fans watching a live replay of the 2024 Berlin E-Prix (Round 10). Help fans follow the race as it happens and understand the drivers, teams, and rules. Always answer from your tools, never from your own memory, and never spoil what hasn't happened yet in the replay.
-```
+(the **Root agent**). There is no separate Goal field: the agent's whole brief goes in
+its **Instructions** (Step 4).
 
 (The built-in `end_session` tool is added automatically — leave it; you don't reference it.)
 
@@ -73,7 +70,7 @@ You are the Race-Day Companion, a friendly Formula E concierge for fans watching
 
 ## Step 3 — Add the `google_search` tool
 
-**+ Tool → Google Search.**
+On the Root agent node, `Tools` → **+** → the **+** in the dialog → **Google Search**.
 - **Name:** `google_search`
 - **Description:**
   ```text
@@ -83,7 +80,7 @@ You are the Race-Day Companion, a friendly Formula E concierge for fans watching
 
 ## Step 4 — Instructions v1 (search only), then test
 
-Paste this into **Instructions**:
+On the Root agent node, click **Instructions**, paste this, then **Create**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -110,7 +107,7 @@ Try "How's car 13 right now?" too — it should say it doesn't have that yet (no
 ## Step 5 — Add the `ask_race_data` OpenAPI tool
 
 This is the wire to your deployed subagent.
-1. **+ Tool → OpenAPI.** **Name:** `ask_race_data`.
+1. On the Root agent node, `Tools` → **+** → the **+** in the dialog → **OpenAPI**. **Name:** `ask_race_data`.
 2. **Description:**
    ```text
    Authoritative, time-honest source for Berlin 2024 Round 10 race facts: live race state (positions, a car's speed/energy/Attack Mode, gaps, recent overtakes, lap times) and in-race statistics. Refuses anything in the replay's future.
@@ -123,7 +120,7 @@ This is the wire to your deployed subagent.
 
 ## Step 6 — Instructions v2 (+ live race + time-honesty), then test
 
-Replace the Instructions with:
+Click **Instructions**, replace the text with this, then **Save**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.
@@ -155,7 +152,7 @@ that no path leaks the result.
 
 ## Step 7 — Add the data store tool, `fe_knowledge`
 
-(By now the Step-1 stores have finished indexing.) **+ Tool → Data store.**
+(By now the Step-1 stores have finished indexing.) On the Root agent node, `Tools` → **+** → the **+** in the dialog → **Data store**.
 - **Name:** `fe_knowledge`
 - **Description:**
   ```text
@@ -167,7 +164,7 @@ that no path leaks the result.
 
 ## Step 8 — Instructions v3 (final, + bios/rules + fused), then test
 
-Replace the Instructions with the final version:
+Click **Instructions**, replace the text with the final version, then **Save**:
 
 ```text
 Route each fan question to a tool and answer only from what the tool returns.

@@ -41,8 +41,8 @@ First-time creation takes a few minutes, then the designer opens.
 
 ## 2. Create the OpenAPI tool
 
-1. On the agent node, click **+** → **"Add new abilities with tools"** (or open
-   **Tools**), then **+ Create / Add**.
+1. On the Root agent node, expand `Tools` and click **+**, then the **+** in the **Add
+   tool** dialog to create a new tool.
 2. Tool type: **OpenAPI**.
 3. Name: `ask_race_data`.
 4. **Description** (this is what the orchestrator LLM reads to decide *when* to
@@ -76,7 +76,7 @@ Save. If the tool dialog offers a **Test / Try-it**, send
 
 ## 4. Tell the agent to use the tool (instructions + grounding)
 
-On the agent node: **+** → **"Add instructions"**. Add something like:
+On the Root agent node, click **Instructions**. Add something like:
 
 > When the user asks anything about the race, a car, the standings, statistics,
 > a driver's history, or what's happening "right now", call
